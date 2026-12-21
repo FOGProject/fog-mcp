@@ -1,0 +1,27 @@
+{
+  "name": "fog-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for FOG Project: find hosts, check storage, and queue imaging tasks through the FOG REST API",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "fog-mcp": "src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FOGProject/fog-mcp.git"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  }
+}
