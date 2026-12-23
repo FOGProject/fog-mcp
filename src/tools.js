@@ -476,8 +476,9 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
   const checked = (resource, filter) => {
     const known = catalog.filters(resource);
     for (const [field, value] of Object.entries(filter || {})) {
-      // FOG itself refuses a field it does not know.
-      if (typeof value !== "string" || !value.includes("*") || !known.has(field)) continue;
+      // A lone * is a value of its own: every minute, in a schedule. FOG itself
+      // refuses a field it does not know.
+      if (typeof value !== "string" || !value.includes("*") || value === "*" || !known.has(field)) continue;
       const { operators } = known.get(field);
       throw new Error(`The filter ${JSON.stringify({ [field]: value })} is an equal test: * is not a wildcard in it. ` + (operators.includes("like")
         ? `Use ${JSON.stringify({ [field]: { like: value } })}.`
@@ -595,12 +596,14 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       // by someone else since, or a retry after a PATCH that landed, gets
       // FOG's 412 instead of a silent overwrite.
       keep(etag);
-      const changes = Object.fromEntries(Object.keys(fields).map((k) =>
-        [k, { from: k in rec ? rec[k] : "(FOG does not return this field)", to: fields[k] }]));
+      // The new value of a secret setting is as secret as the stored one.
+      const hidden = new Set(Object.keys(fields).filter((k) => catalog.withholds(op, k, rec)));
+      const from = (k) => (hidden.has(k) ? "(stored value is hidden)" : k in rec ? rec[k] : "(FOG does not return this field)");
+      const shown = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, shape(v, undefined, hidden.has(k))]));
       return guard({
         action: `Update ${resource.name} ${id} "${rec.name ?? ""}"`,
-        changes,
-        request: request(op, id, fields, etag),
+        changes: Object.fromEntries(Object.keys(fields).map((k) => [k, { from: from(k), to: shown[k] }])),
+        request: request(op, id, shown, etag),
       }, etag, resource.name);
     }, async (_key, etag) => {
       // Without If-Match a resent PATCH could overwrite a change made in

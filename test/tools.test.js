@@ -515,6 +515,37 @@ test("filter: * in a plain value is refused, with the operator that takes it", a
   assert.equal(calls.at(-1).query["filter[name][like]"], "lab*");
 });
 
+test("filter: a lone * is a value, sent as an equal test", async () => {
+  const { call, calls } = await connect({ "GET /scheduled-tasks": fixture("empty-list") });
+  assert.equal((await call("fog_list", { resource: "scheduled-tasks", filter: { minute: "*" } })).isError, false);
+  assert.equal(calls.at(-1).query["filter[minute]"], "*");
+  for (const minute of ["1*", "*1", "1*2"]) {
+    assert.match((await call("fog_list", { resource: "scheduled-tasks", filter: { minute } })).text, /\* is not a wildcard/);
+  }
+});
+
+test("update: a secret setting is masked on both sides of the preview and sent as given; another setting is shown", async () => {
+  const secret = fixture("setting-secret");
+  const plain = fixture("setting");
+  const { call, calls } = await connect({
+    [`GET /settings/${secret.body.id}`]: secret,
+    [`PATCH /settings/${secret.body.id}`]: secret,
+    [`GET /settings/${plain.body.id}`]: plain,
+  });
+  const args = { resource: "settings", id: secret.body.id, fields: { value: "hunter2" } };
+  const { json, text } = await call("fog_update", args);
+  assert.doesNotMatch(text, /hunter2/);
+  assert.equal(json.preview.changes.value.from, "(stored value is hidden)");
+  assert.match(json.preview.changes.value.to, /^<redacted 7 chars/);
+  assert.match(json.preview.request.body.value, /^<redacted 7 chars/);
+  await call("fog_update", { ...args, confirm_token: json.confirm_token });
+  assert.deepEqual(calls.at(-1).body, { value: "hunter2" });
+
+  const shown = (await call("fog_update", { ...args, id: plain.body.id, fields: { value: "joiner" } })).json.preview;
+  assert.deepEqual(shown.changes.value, { from: "", to: "joiner" });
+  assert.equal(shown.request.body.value, "joiner");
+});
+
 test("filter: a list of values is refused with what to do instead", async () => {
   const { call, calls } = await connect();
   for (const filter of [{ imageId: [3, 4] }, { imageId: { ne: [3, 4] } }]) {

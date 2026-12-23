@@ -94,6 +94,9 @@ await save("server-information", "GET", "/server-information");
 await save("task-types", "GET", "/task-types?fields=name&limit=500");
 await save("storage-nodes", "GET", "/storage-nodes?limit=500");
 await save("storage-groups", "GET", "/storage-groups?fields=name&limit=500");
+const settings = (await send("GET", "/settings?limit=1000")).body.data;
+await save("setting-secret", "GET", `/settings/${settings.find((s) => s.name === "FOG_AD_DEFAULT_PASSWORD").id}`);
+await save("setting", "GET", `/settings/${settings.find((s) => s.name === "FOG_AD_DEFAULT_USER").id}`);
 await save("empty-list", "GET", "/multicast-sessions?filter[stateId][lte]=3&limit=200");
 
 const image = (await send("POST", "/images", { name: "win11", path: "win11", imageTypeId: 1, imagePartitionTypeId: 1, osId: 9 })).body.id;

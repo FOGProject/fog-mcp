@@ -107,6 +107,15 @@ export class Catalog {
     return Boolean(prop) && (prop.writeOnly === true || (Boolean(prop["x-fog-sensitive"]) && prop["x-fog-sensitive"] !== "masked"));
   }
 
+  /**
+   * Whether a record hides this field of a write. A field marked "masked" (the
+   * value of a setting) is a secret in some records only. The record does not
+   * say so: FOG answers null in place of the value.
+   */
+  withholds(op, field, record) {
+    return this.deref(op.body).properties?.[field]?.["x-fog-sensitive"] === "masked" && record[field] === null;
+  }
+
   _success(op) {
     return Object.entries(op.responses || {}).filter(([status]) => status.startsWith("2")).map(([, r]) => this.deref(r));
   }
