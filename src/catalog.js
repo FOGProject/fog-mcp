@@ -20,6 +20,47 @@ function split(path) {
 
 const KINDS = { "GET": "list", "POST": "create", "GET id": "get", "PATCH id": "patch", "PUT id": "replace", "DELETE id": "delete" };
 
+/**
+ * What the document says about the fields of an object, for shape(). schemas
+ * are the schemas the object can have. A field that one of them declares is a
+ * credential when it is marked there: the key of a storage node is one, and the
+ * key of another resource is not. A field that none declares, and every field
+ * of an object with no schema, is a credential when the document marks that
+ * name anywhere.
+ */
+class Marks {
+  constructor(catalog, schemas) {
+    this.catalog = catalog;
+    this.schemas = schemas.flatMap((s) => catalog.variants(s));
+    this.known = new Map();
+  }
+
+  /** The schemas of a field. The case of a name does not matter. */
+  declared(name) {
+    const same = (key) => key.toLowerCase() === name.toLowerCase();
+    return this.schemas.flatMap((s) => Object.entries(s.properties || {}).filter(([key]) => same(key)).map(([, prop]) => prop));
+  }
+
+  /** { secret, marks }: whether a field is a credential, and the marks of its value. */
+  field(name) {
+    if (!this.known.has(name)) {
+      const declared = this.declared(name);
+      // The schema of every other field of a map.
+      const other = declared.length ? [] : this.schemas.map((s) => s.additionalProperties).filter((s) => s && typeof s === "object");
+      const secret = [...declared, ...other].some((prop) => this.catalog.isSecret(prop)) ||
+        (!declared.length && this.catalog.sensitive.has(name.toLowerCase()));
+      this.known.set(name, { secret, marks: new Marks(this.catalog, [...declared, ...other]) });
+    }
+    return this.known.get(name);
+  }
+
+  /** The marks of the items of a list. */
+  items() {
+    this.ofItems ??= new Marks(this.catalog, this.schemas.map((s) => s.items).filter(Boolean));
+    return this.ofItems;
+  }
+}
+
 export class Catalog {
   constructor(fog) {
     this.fog = fog;
@@ -49,6 +90,14 @@ export class Catalog {
   _read(doc) {
     this.components = doc.components || {};
     this.maxLimit = doc["x-fog-paging"]?.maxLimit;
+    // The names of the fields that hold a credential anywhere, in lower case.
+    this.sensitive = new Set();
+    this._collect(doc, this.sensitive, (prop) => this.isSecret(prop));
+    // An error can repeat a value that was sent. There the value of a setting
+    // is masked too, because an error does not say whether it is a secret.
+    this.inErrors = new Set(this.sensitive);
+    this._collect(doc, this.inErrors, (prop) => prop?.["x-fog-sensitive"] === "masked");
+
     const resources = new Map();
     for (const [path, item] of Object.entries(doc.paths)) {
       const { name, id, tail } = split(path);
@@ -61,12 +110,16 @@ export class Catalog {
         if (kind === "list" && !parameters.some((p) => p.name === "cursor")) continue;
         if (!resources.has(name)) {
           // The first part of an operationId is the noun of the resource.
-          resources.set(name, { name, path: `/${name}`, noun: op.operationId.split("_")[0], operations: [], secrets: new Set() });
+          resources.set(name, { name, path: `/${name}`, noun: op.operationId.split("_")[0], operations: [], record: { allOf: [] } });
         }
-        const { secrets } = resources.get(name);
-        this._marks([op.requestBody, op.responses], secrets);
-        resources.get(name).operations.push({
-          secrets,
+        const { operations, record } = resources.get(name);
+        const body = op.requestBody?.content?.["application/json"]?.schema;
+        const answer = this._answer(op);
+        // Every schema a record of the resource has: a write declares fields
+        // that no answer has.
+        if (kind === "list") record.allOf.push(...new Marks(this, [answer]).field("data").marks.items().schemas);
+        else if (kind !== "action") record.allOf.push(...[body, answer].filter(Boolean));
+        operations.push({
           kind,
           action: tail,
           method: method.toUpperCase(),
@@ -75,37 +128,40 @@ export class Catalog {
           summary: op.summary || "",
           description: op.description || "",
           parameters,
-          body: op.requestBody?.content?.["application/json"]?.schema,
-          answer: this._answer(op),
+          body,
+          answer,
+          // What a preview and an answer of the operation hold.
+          record: kind === "action" ? { allOf: [body, answer].filter(Boolean) } : record,
           // A POST that does not list the header does not take a key.
           keyed: parameters.some((p) => p.in === "header" && p.name.toLowerCase() === "idempotency-key"),
-          secret: this._answersSecret(op),
+          once: this._shownOnce(op, body, answer),
         });
       }
     }
     this.resources = resources;
-
-    // The fields that hold a credential, in lower case. A result of one resource
-    // is masked by the marks of that resource (its secrets): the key of a storage
-    // node is a credential, and the key of another resource is not. Any other
-    // result is masked by the marks of all of them.
-    this.sensitive = new Set();
-    this._marks([this.components.schemas, doc.paths], this.sensitive);
-    // An error can repeat a value that was sent. There the value of a setting
-    // is masked too, because an error does not say whether it is a secret.
-    this.inErrors = new Set(this.sensitive);
-    this._marks([this.components.schemas, doc.paths], this.inErrors, (prop) => prop?.["x-fog-sensitive"] === "masked");
   }
 
-  /** Adds the names of the properties that pass a test, by default the credentials, at any depth of a part of the document. */
-  _marks(part, names, test = (prop) => this._isSecret(prop), seen = new Set()) {
+  /** What masks a value that has one of these schemas. Without one, the marks of the whole document do. */
+  marks(...schemas) {
+    return new Marks(this, schemas);
+  }
+
+  /** A schema, and each one that it is made of. */
+  variants(schema, seen = new Set()) {
+    if (!schema || typeof schema !== "object" || seen.has(schema)) return [];
+    seen.add(schema);
+    if (schema.$ref) return this.variants(this.deref(schema), seen);
+    return [schema, ...[schema.allOf, schema.anyOf, schema.oneOf].flatMap((list) => (list || []).flatMap((s) => this.variants(s, seen)))];
+  }
+
+  /** Adds the names of the properties that pass a test at any depth of a part of the document. */
+  _collect(part, names, test, seen = new Set()) {
     if (!part || typeof part !== "object" || seen.has(part)) return;
     seen.add(part);
-    if (part.$ref) this._marks(this.deref(part), names, test, seen);
     if (part.properties && typeof part.properties === "object") {
       for (const [name, prop] of Object.entries(part.properties)) if (test(prop)) names.add(name.toLowerCase());
     }
-    for (const value of Object.values(part)) this._marks(value, names, test, seen);
+    for (const value of Object.values(part)) this._collect(value, names, test, seen);
   }
 
   /** The object a $ref names, or the value itself. */
@@ -122,14 +178,13 @@ export class Catalog {
    * credential. "masked" does not say so: only some settings are a secret. See
    * withholds().
    */
-  _isSecret(prop, seen = new Set()) {
-    if (!prop || typeof prop !== "object" || seen.has(prop)) return false;
-    seen.add(prop);
-    if (prop.format === "password" || prop.writeOnly === true) return true;
-    if (prop["x-fog-sensitive"] && prop["x-fog-sensitive"] !== "masked") return true;
-    // An object that is named here has marks on its own properties.
-    const parts = [prop.$ref && this.deref(prop), prop.items, ...(prop.anyOf || []), ...(prop.oneOf || []), ...(prop.allOf || [])];
-    return parts.some((p) => p && !p.properties && this._isSecret(p, seen));
+  isSecret(prop, seen = new Set()) {
+    if (!prop || typeof prop !== "object") return false;
+    // A mark can stand beside a $ref.
+    return [prop, ...this.variants(prop, seen)].some((s) =>
+      s.format === "password" || s.writeOnly === true ||
+      (Boolean(s["x-fog-sensitive"]) && s["x-fog-sensitive"] !== "masked") ||
+      (Boolean(s.items) && !seen.has(s.items) && this.isSecret(s.items, seen)));
   }
 
   /**
@@ -150,13 +205,19 @@ export class Catalog {
   }
 
   /**
-   * Whether the answer holds a secret that FOG shows one time: it declares a
-   * Cache-Control header, which FOG does only on an answer that must not be
-   * stored. Such an answer is not masked. A property that is marked as a
-   * credential is no such sign: a plugin can repeat its password in any answer.
+   * The names of the fields that hold a secret FOG shows one time: the answer
+   * marks the field as a credential, and the request does not have it. The
+   * answer must also declare a Cache-Control header, which FOG does only where
+   * an answer must not be stored: a plugin can repeat an old password in any
+   * answer.
    */
-  _answersSecret(op) {
-    return this._success(op).some((r) => Object.keys(r.headers || {}).some((name) => name.toLowerCase() === "cache-control"));
+  _shownOnce(op, body, answer) {
+    const kept = this._success(op).some((r) => Object.keys(r.headers || {}).some((name) => name.toLowerCase() === "cache-control"));
+    if (!kept) return [];
+    const sent = this.marks(body);
+    return this.variants(answer).flatMap((s) => Object.entries(s.properties || {}))
+      .filter(([name, prop]) => this.isSecret(prop) && !sent.declared(name).length)
+      .map(([name]) => name);
   }
 
   /**

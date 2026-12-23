@@ -52,14 +52,22 @@ function sortedKeys(value) {
 export function registerTools(server, { fog, catalog, confirm, configErrors, url, token, callMs }) {
   /**
    * A tool result: shaped, with the fields FOG never returns masked.
-   * `reveal` keeps a secret that FOG shows one time, after the confirm step.
-   * `secrets` is the set of the one resource that the data comes from.
+   * `marks` is for data that comes from one resource (see around()). Without
+   * it, a name that is a credential in any resource is masked.
    * The API token of this server is removed whatever the result holds.
    */
-  const result = (data, { reveal = false, secrets = catalog.sensitive } = {}) => {
-    const text = JSON.stringify(reveal ? data : shape(data, secrets), null, 2);
+  const result = (data, marks = catalog.marks()) => {
+    const text = JSON.stringify(shape(data, marks), null, 2);
     return { content: [{ type: "text", text: text.replaceAll(token, "[redacted]") }] };
   };
+
+  /** The marks of a result that holds records of this schema, by the names the tools give them. */
+  const around = (record) => catalog.marks({
+    properties: {
+      preview: { properties: { record, request: { properties: { body: record } } } },
+      record, created: record, updated: record, rows: { items: record },
+    },
+  });
   const failure = (message) => ({
     content: [{ type: "text", text: `Error: ${token ? message.replaceAll(token, "[redacted]") : message}` }],
     isError: true,
@@ -112,11 +120,11 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       let kept;
       const shown = await preview((value) => { kept = value; });
       if (op.description) shown.effect = op.description;
-      if (op.secret) {
+      if (op.once.length) {
         shown.notice = "The answer holds a secret that FOG shows one time. A confirmed call puts it in this conversation.";
       }
       const answer = { preview: { server: url, ...shown }, confirm_token: confirm.issue(sig, kept), expires_in_seconds: TTL_MS / 1000 };
-      return result(answer, { secrets: op.secrets });
+      return result(answer, around(op.record));
     }
     const entry = confirm.consume(confirmToken, sig);
     if (!entry) {
@@ -124,7 +132,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     }
     const unkeyed = op.method === "POST" && !op.keyed;
     try {
-      return result(await act(unkeyed ? false : `fog-mcp-${confirmToken}`, entry.kept), { reveal: op.secret, secrets: op.secrets });
+      return result(await act(unkeyed ? false : `fog-mcp-${confirmToken}`, entry.kept), around(op.record));
     } catch (e) {
       if (!outcomeUnknown(e)) throw e;
       if (unkeyed || !retrySafe(entry.kept)) {
@@ -145,6 +153,14 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     ...(body === undefined ? {} : { body }),
     ...(etag ? { if_match: etag } : {}),
   });
+
+  /** A created record, with the secret that FOG shows one time in clear. The SDK gives that field only to toJSON(). */
+  const issued = (op, data) => {
+    if (!data || !op.once.length) return data;
+    const record = JSON.parse(JSON.stringify(data));
+    for (const name of op.once) if (name in record) record[name] = new Note(record[name]);
+    return record;
+  };
 
   /** Adds what a preview without an ETag cannot promise. */
   const guard = (shown, etag, name) => {
@@ -433,14 +449,14 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     const text = {
       resource: resource.name,
       operations: resource.operations.map((o) =>
-        [`${o.method} ${o.path}`, o.permission && `[${o.permission}]`, o.summary, o.description, o.secret && "The answer holds a secret."]
+        [`${o.method} ${o.path}`, o.permission && `[${o.permission}]`, o.summary, o.description, o.once.length > 0 && "The answer holds a secret."]
           .filter(Boolean).join(" ")),
       fields: catalog.fields(resource),
       filters,
       sorts: catalog.sorts(resource),
     };
     // These are names and types, not values: nothing to mask.
-    return result(text, { reveal: true });
+    return result(new Note(text));
   });
 
   /** A 422 names the field FOG refused; this adds the names a write takes, for describe(). */
@@ -505,7 +521,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     catalog.operation(resource, "list");
     const query = { filter: checked(resource, filter), sort: sort?.split(",").map((s) => s.trim()), fields, limit, cursor };
     const { data, total, nextCursor } = await page(resource.path, query, options);
-    return result({ rows: data, total, next_cursor: nextCursor }, { secrets: resource.secrets });
+    return result({ rows: data, total, next_cursor: nextCursor }, around(resource.record));
   });
 
   tool("fog_get", {
@@ -516,7 +532,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
   }, async ({ resource: given, id }, options) => {
     const resource = await catalog.resource(given, options);
     catalog.operation(resource, "get");
-    return result((await fog.resource(resource.path).get(id, options)).data, { secrets: resource.secrets });
+    return result((await fog.resource(resource.path).get(id, options)).data, catalog.marks(resource.record));
   });
 
   tool("fog_search", {
@@ -537,7 +553,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       throw new Error(`${resource.name} has no text field "${field}" to search. Give one of these as field: ${text.join(", ")}.`);
     }
     const { data, total } = await page(resource.path, { filter: { [field]: { like: `*${term}*` } }, limit }, options);
-    return result({ rows: data, total }, { secrets: resource.secrets });
+    return result({ rows: data, total }, around(resource.record));
   });
 
   tool("fog_count", {
@@ -570,7 +586,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     return confirmed({ tool: "create", resource: resource.name, fields }, confirm_token, op,
       async () => ({ action: `Create a record of ${resource.name}`, request: request(op, undefined, body) }),
       async (idempotencyKey) => ({
-        created: (await withFields(resource, fog.resource(resource.path).create(body, { ...options, idempotencyKey }))).data,
+        created: issued(op, (await withFields(resource, fog.resource(resource.path).create(body, { ...options, idempotencyKey }))).data),
       }));
   });
 
@@ -599,8 +615,11 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       keep(etag);
       // The new value of a secret setting is as secret as the stored one.
       const hidden = new Set(Object.keys(fields).filter((k) => catalog.withholds(op, k, rec)));
-      const from = (k) => (hidden.has(k) ? new Note("(stored value is hidden)") : k in rec ? rec[k] : new Note("(FOG does not return this field)"));
-      const shown = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, hidden.has(k) ? shape(v, op.secrets, true) : v]));
+      // Masked here: changes puts from and to between a field and its value.
+      const marks = catalog.marks(op.record);
+      const masked = (k, v) => new Note(hidden.has(k) ? shape(v, marks.field(k).marks, true) : shape({ [k]: v }, marks)[k]);
+      const from = (k) => (hidden.has(k) ? new Note("(stored value is hidden)") : k in rec ? masked(k, rec[k]) : new Note("(FOG does not return this field)"));
+      const shown = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, masked(k, v)]));
       return guard({
         action: `Update ${resource.name} ${id} "${rec.name ?? ""}"`,
         changes: Object.fromEntries(Object.keys(fields).map((k) => [k, { from: from(k), to: shown[k] }])),

@@ -347,6 +347,64 @@ test("a credential that a plugin marks badly is masked at every depth in every a
   }
 });
 
+test("a storage node inside another record is masked by its own marks, or by the marks of all resources", async () => {
+  const node = { name: "node", key: "leak-key" };
+  const routes = widgets();
+  const schema = routes["GET /openapi"].body.components.schemas.ExtWidget;
+  schema.properties.node = { $ref: "#/components/schemas/StorageNode" };
+  schema.properties.free = { type: "object" };
+  schema.properties.plain = { type: "object", properties: { key: { type: "string" } } };
+  const row = { ...WIDGET, node, free: { node }, plain: { key: "ordinary-key" }, extra: [node] };
+  routes["GET /ext/widgets/7"].body = row;
+  routes["PATCH /ext/widgets/7"].body = row;
+  routes["POST /ext/widgets"].body = row;
+  routes["GET /ext/widgets"].body.data = [row];
+  const { call } = await connect({ ...routes, [`GET ${HOST_PATH}`]: { ...fixture("host"), body: { ...HOST, node } } });
+  const resource = "ext/widgets";
+  const { id: _, ...fields } = row;
+  const host = await call("fog_get", { resource: "hosts", id: HOST.id });
+  assert.match(host.json.node.key, /^<redacted/);
+  const update = await call("fog_update", { resource, id: 7, fields });
+  const updated = await call("fog_update", { resource, id: 7, fields, confirm_token: update.json.confirm_token });
+  const create = await call("fog_create", { resource, fields });
+  const created = await call("fog_create", { resource, fields, confirm_token: create.json.confirm_token });
+  const { changes, request } = update.json.preview;
+  const side = (name) => Object.fromEntries(Object.entries(changes).map(([k, v]) => [k, v[name]]));
+  for (const [name, record] of Object.entries({
+    get: (await call("fog_get", { resource, id: 7 })).json,
+    list: (await call("fog_list", { resource })).json.rows[0],
+    search: (await call("fog_search", { resource, term: "w" })).json.rows[0],
+    delete: (await call("fog_delete", { resource, id: 7 })).json.preview.record,
+    from: side("from"), to: side("to"), body: request.body, updated: updated.json.updated,
+    create: create.json.preview.request.body, created: created.json.created,
+  })) {
+    assert.ok(!JSON.stringify(record).includes("leak-"), name);
+    assert.equal(record.node.name, "node", name);
+    assert.deepEqual([record.key, record.plain.key], ["ordinary-key", "ordinary-key"], name);
+  }
+});
+
+test("create: only the secret that FOG shows one time is in clear", async () => {
+  // Added by hand: a FOG that repeats a credential of the request, and one that no schema has.
+  const doc = fixture("openapi");
+  const { schemas } = doc.body.components;
+  const mark = { type: "string", format: "password" };
+  for (const name of ["WebhookCreate", "BootPinCreate", "AgentTokenCreate", "WebhookIssued", "BootPinIssued", "AgentTokenIssued"]) {
+    assert.ok(schemas[name].properties, name);
+    schemas[name].properties.sentKey = mark;
+  }
+  for (const [resource, field] of [["webhooks", "secret"], ["boot-pins", "pin"], ["agent-tokens", "token"]]) {
+    const body = { id: 1, name: "x", [field]: "one-time", sentKey: "leak-sent", password: "leak-name" };
+    const { call } = await connect({ "GET /openapi": doc, [`POST /${resource}`]: { status: 201, headers: {}, body } });
+    const args = { resource, fields: { name: "x", sentKey: "leak-sent" } };
+    const { json } = await call("fog_create", args);
+    const done = await call("fog_create", { ...args, confirm_token: json.confirm_token });
+    assert.equal(done.json.created[field], "one-time", resource);
+    assert.match(done.json.created.sentKey, /^<redacted/, resource);
+    assert.doesNotMatch(done.text, /leak-/, resource);
+  }
+});
+
 test("host_summary masks a credential in any part of it", async () => {
   const inventory = fixture("empty-list");
   inventory.body.data = [{ id: 1, hostId: HOST.id, password: "leak-name", extra: [{ apiKey: "leak-camel" }] }];

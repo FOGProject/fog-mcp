@@ -39,22 +39,32 @@ test("config: a token set as the URL is not repeated", () => {
 });
 
 test("shape: masks the fields the document marks, at any depth, keeps empty values and flags", async () => {
-  const { sensitive } = await catalogOf("openapi");
+  const marks = (await catalogOf("openapi")).marks();
   // Added by hand: FOG withholds these from the captured answers.
   const rec = { ...fixture("host").body, ADPass: "hunter2", nested: [{ pass: "x" }], token: "", key: null, productKey: false, agentFingerprint: "shown" };
-  const out = shape(rec, sensitive);
+  const out = shape(rec, marks);
   assert.match(out.ADPass, /^<redacted sha256:[0-9a-f]{8}>$/);
   assert.match(out.nested[0].pass, /^<redacted/);
   assert.equal(out.token, "");
   assert.equal(out.key, null);
   assert.equal(out.agentFingerprint, "shown");
-  assert.match(shape({ apiKey: "hunter2" }, new Set()).apiKey, /^<redacted/, "the list of names is a floor");
+  assert.match(shape({ clientSecret: "hunter2" }, marks).clientSecret, /^<redacted/, "the list of names is a floor");
   assert.equal(out.productKey, false);
   assert.ok(!JSON.stringify(out).includes("hunter2"));
 });
 
-test("shape: a mask does not tell the length of the value", () => {
-  const masks = ["x", "x".repeat(40)].map((pass) => shape({ pass }, new Set(["pass"])).pass);
+test("catalog: a secret shown one time is marked in the answer and absent from the request", async () => {
+  const catalog = await catalogOf("openapi");
+  const once = [...catalog.resources.values()].flatMap((r) => r.operations.filter((o) => o.once.length).map((o) => [`${o.method} ${o.path}`, ...o.once]));
+  assert.deepEqual(once.sort(), [
+    ["POST /agent-tokens", "token"], ["POST /boot-pins", "pin"], ["POST /webhooks", "secret"],
+    ["POST /webhooks/{id}/actions/rotate-secret", "secret"],
+  ]);
+});
+
+test("shape: a mask does not tell the length of the value", async () => {
+  const marks = (await catalogOf("openapi")).marks();
+  const masks = ["x", "x".repeat(40)].map((pass) => shape({ pass }, marks).pass);
   assert.equal(masks[0].length, masks[1].length);
   assert.notEqual(masks[0], masks[1]);
   for (const m of masks) assert.match(m, /^<redacted sha256:[0-9a-f]{8}>$/);
@@ -119,10 +129,8 @@ test("catalog: fields, filters and sorts of a resource", async () => {
   assert.ok(!catalog.sorts(hosts).some((s) => s.startsWith("-")));
 });
 
-test("catalog: an operation whose answer holds a one-time secret is known", async () => {
+test("catalog: an operation that takes no Idempotency-Key is known", async () => {
   const catalog = await catalogOf("openapi");
-  const secret = [...catalog.resources.values()].flatMap((r) => r.operations).filter((o) => o.secret).map((o) => `${o.method} ${o.path}`);
-  assert.deepEqual(secret.sort(), ["POST /agent-tokens", "POST /boot-pins", "POST /webhooks", "POST /webhooks/{id}/actions/rotate-secret"]);
   const create = catalog.operation(await catalog.resource("webhooks"), "create");
   assert.equal(create.keyed, false, "FOG refuses an Idempotency-Key there");
   assert.equal(catalog.operation(await catalog.resource("hosts"), "create").keyed, true);

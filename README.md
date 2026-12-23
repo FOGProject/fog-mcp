@@ -159,7 +159,8 @@ any other name the answer lists the names that work.
   stored value. The preview of a `fog_create` on `settings` shows the value.
 - **A secret that FOG shows one time** is the exception, because the call is
   useless without it. The preview says that the answer holds a secret. The
-  confirmed call then puts it in the conversation.
+  confirmed call then puts that one field in the conversation. Every other
+  credential in the answer stays masked.
 - **No redirects.** The server does not follow a redirect, so the token never
   goes to another address.
 - **Annotations.** Read tools are marked read-only and the write tools are
