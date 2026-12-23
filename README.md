@@ -149,7 +149,7 @@ any other name the answer lists the names that work.
   sent one time only.
 - **Credentials stay out of the transcript.** Every field FOG's OpenAPI
   document marks as a credential (`format: password`, or write-only), a plugin's
-  too, is replaced with its length and a short hash. The API token of this server
+  too, is replaced with a short hash. The API token of this server
   is removed from every answer. If the server cannot read the OpenAPI document,
   it returns no data.
 - **Known gap: the value of a setting.** The document cannot say which settings

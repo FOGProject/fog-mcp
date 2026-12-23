@@ -43,13 +43,20 @@ test("shape: masks the fields the document marks, at any depth, keeps empty valu
   // Added by hand: FOG withholds these from the captured answers.
   const rec = { ...fixture("host").body, ADPass: "hunter2", nested: [{ pass: "x" }], token: "", key: null, productKey: false, apikey: "shown" };
   const out = shape(rec, sensitive);
-  assert.match(out.ADPass, /^<redacted 7 chars sha256:[0-9a-f]{8}>$/);
+  assert.match(out.ADPass, /^<redacted sha256:[0-9a-f]{8}>$/);
   assert.match(out.nested[0].pass, /^<redacted/);
   assert.equal(out.token, "");
   assert.equal(out.key, null);
   assert.equal(out.apikey, "shown", "a name the document does not mark is not a credential");
   assert.equal(out.productKey, false);
   assert.ok(!JSON.stringify(out).includes("hunter2"));
+});
+
+test("shape: a mask does not tell the length of the value", () => {
+  const masks = ["x", "x".repeat(40)].map((pass) => shape({ pass }, new Set(["pass"])).pass);
+  assert.equal(masks[0].length, masks[1].length);
+  assert.notEqual(masks[0], masks[1]);
+  for (const m of masks) assert.match(m, /^<redacted sha256:[0-9a-f]{8}>$/);
 });
 
 test("confirm: a token works once, for the same signature, before it expires", () => {

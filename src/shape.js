@@ -1,10 +1,16 @@
 import { createHash } from "node:crypto";
 
-/** Length and a short hash: two values can be told apart, never read. */
+/** A short hash: two values can be told apart, never read. The length is left out: it says something about the value. */
 function mask(value) {
-  const s = String(value);
-  const fp = createHash("sha256").update(s, "utf8").digest("hex").slice(0, 8);
-  return `<redacted ${s.length} chars sha256:${fp}>`;
+  const fp = createHash("sha256").update(String(value), "utf8").digest("hex").slice(0, 8);
+  return `<redacted sha256:${fp}>`;
+}
+
+/** Text of this server in the place of a value. It is never masked. */
+export class Note {
+  constructor(text) {
+    this.text = text;
+  }
 }
 
 /**
@@ -22,6 +28,7 @@ function mask(value) {
  * (productKey of a registration profile).
  */
 export function shape(value, secrets, secret = false) {
+  if (value instanceof Note) return value.text;
   if (Array.isArray(value)) return value.map((v) => shape(v, secrets, secret));
   if (value && typeof value === "object") {
     const out = {};

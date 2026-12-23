@@ -210,7 +210,7 @@ test("a credential in a write is masked where the document marks it, a plugin's 
     const fields = { name: "x", ...Object.fromEntries(names.map((n) => [n, "hunter2"])) };
     const { json, text } = await call("fog_create", { resource, fields });
     assert.doesNotMatch(text, /hunter2/, resource);
-    for (const n of names) assert.match(json.preview.request.body[n], /^<redacted 7 chars/, n);
+    for (const n of names) assert.match(json.preview.request.body[n], /^<redacted sha256:/, n);
     assert.equal(json.preview.request.body.name, "x");
   }
   const { json, text } = await call("fog_update", { resource: "hosts", id: HOST.id, fields: { productKey: "hunter2" } });
@@ -271,9 +271,16 @@ test("update: a credential is masked in the preview and sent as given", async ()
   const args = { resource: "hosts", id: HOST.id, fields: { adPass: "hunter2" } };
   const { json, text } = await call("fog_update", args);
   assert.doesNotMatch(text, /hunter2/);
-  assert.match(json.preview.request.body.adPass, /^<redacted 7 chars/);
+  assert.match(json.preview.request.body.adPass, /^<redacted sha256:/);
   await call("fog_update", { ...args, confirm_token: json.confirm_token });
   assert.deepEqual(calls.at(-1).body, { adPass: "hunter2" });
+});
+
+test("update: from says in plain text that FOG does not return a credential", async () => {
+  const { call } = await connect({ [`GET ${HOST_PATH}`]: fixture("host") });
+  const { json } = await call("fog_update", { resource: "hosts", id: HOST.id, fields: { adPass: "hunter2" } });
+  assert.equal(json.preview.changes.adPass.from, "(FOG does not return this field)");
+  assert.match(json.preview.changes.adPass.to, /^<redacted sha256:/);
 });
 
 test("find_host: a MAC goes through mac-address-associations, then the host", async () => {
@@ -591,8 +598,8 @@ test("update: a secret setting is masked on both sides of the preview and sent a
   const { json, text } = await call("fog_update", args);
   assert.doesNotMatch(text, /hunter2/);
   assert.equal(json.preview.changes.value.from, "(stored value is hidden)");
-  assert.match(json.preview.changes.value.to, /^<redacted 7 chars/);
-  assert.match(json.preview.request.body.value, /^<redacted 7 chars/);
+  assert.match(json.preview.changes.value.to, /^<redacted sha256:/);
+  assert.match(json.preview.request.body.value, /^<redacted sha256:/);
   await call("fog_update", { ...args, confirm_token: json.confirm_token });
   assert.deepEqual(calls.at(-1).body, { value: "hunter2" });
 

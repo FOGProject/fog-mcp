@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { FogError, FogNotFoundError, FogPermissionError, FogValidationError } from "@fogproject/sdk";
 import { describe, outcomeUnknown } from "./errors.js";
-import { shape, pick } from "./shape.js";
+import { Note, shape, pick } from "./shape.js";
 import { signature, TTL_MS } from "./confirm.js";
 
 const HOST_ROW = [
@@ -598,7 +598,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       keep(etag);
       // The new value of a secret setting is as secret as the stored one.
       const hidden = new Set(Object.keys(fields).filter((k) => catalog.withholds(op, k, rec)));
-      const from = (k) => (hidden.has(k) ? "(stored value is hidden)" : k in rec ? rec[k] : "(FOG does not return this field)");
+      const from = (k) => (hidden.has(k) ? new Note("(stored value is hidden)") : k in rec ? rec[k] : new Note("(FOG does not return this field)"));
       const shown = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, shape(v, catalog.sensitive, hidden.has(k))]));
       return guard({
         action: `Update ${resource.name} ${id} "${rec.name ?? ""}"`,

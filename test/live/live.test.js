@@ -114,7 +114,8 @@ test("update, and a stale preview answers 412", async () => {
 
 test("a write-only field is masked in the preview and never read back", async () => {
   const { preview, done } = await confirm("fog_update", { resource: "hosts", id: host, fields: { adPass: "scratch-value" } });
-  assert.match(preview.request.body.adPass, /^<redacted 13 chars/);
+  assert.match(preview.request.body.adPass, /^<redacted sha256:/);
+  assert.equal(preview.changes.adPass.from, "(FOG does not return this field)");
   assert.equal("adPass" in ok(done).updated, false);
 });
 
