@@ -184,7 +184,7 @@ FOG_URL=... FOG_TOKEN=... node scripts/live-confirm.js <host-id>   # LAB ONLY: q
 All requests go through the TypeScript SDK, `@fogproject/sdk`. It is not on npm
 yet, so `vendor/fogproject-sdk-0.1.0-preview.1.tgz` is a copy, built from
 [FOGProject/fog-sdk](https://github.com/FOGProject/fog-sdk) commit
-`69fe3a9904aa81f6bbbaa274b3e28e44c0e2e714` (branch `dev`). To rebuild it:
+`6b708ccc3773e6b04ee76e6963a06dcba9bdb4c6` (branch `dev`). To rebuild it:
 
 ```sh
 cd fog-sdk/typescript
