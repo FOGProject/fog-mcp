@@ -1,7 +1,7 @@
 {
   "status": 200,
   "headers": {
-    "fog-request-id": "925360fdd6e4bbf118846e551cf62171"
+    "fog-request-id": "8e538940667492080931f6677562e499"
   },
   "body": {
     "data": [
@@ -10,7 +10,7 @@
         "name": "win11",
         "description": "",
         "path": "win11",
-        "createdTime": "2026-12-23T03:20:37Z",
+        "createdTime": "2026-12-23T10:24:27Z",
         "createdBy": "fog",
         "building": 0,
         "size": "",
@@ -31,6 +31,7 @@
         "allowRemotePull": false,
         "archiveKeep": null,
         "engine": "partclone",
+        "wimCompress": "max",
         "storageGroupIds": []
       }
     ],

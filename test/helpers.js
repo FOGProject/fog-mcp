@@ -26,7 +26,7 @@ export const HANG = Symbol("hang");
 
 /**
  * routes: { "GET /hosts/1": answer | (req) => answer }, where an answer is
- * a fixture, DROP or HANG. The key is METHOD and path without /fog/api/v2 and
+ * a fixture, DROP or HANG. A text in it is sent in place of the body. The key is METHOD and path without /fog/api/v2 and
  * without the query. Unrouted requests get FOG's own 404. Every request is
  * recorded.
  */
@@ -52,9 +52,9 @@ export async function fakeFog(routes) {
     if (typeof answer === "function") answer = answer(call);
     if (answer === DROP) return res.destroy();
     if (answer === HANG) return;
-    const { status, headers, body } = answer ?? fixture("route-404");
+    const { status, headers, body, text = JSON.stringify(body) } = answer ?? fixture("route-404");
     res.writeHead(status, { "content-type": status >= 400 ? "application/problem+json" : "application/json", ...headers });
-    res.end(body === null ? undefined : JSON.stringify(body));
+    res.end(body === null ? undefined : text);
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   server.unref();

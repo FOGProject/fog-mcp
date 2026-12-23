@@ -148,10 +148,13 @@ any other name the answer lists the names that work.
   ETag for a record, the preview says `guarded: false`, and an update of it is
   sent one time only.
 - **Credentials stay out of the transcript.** Every field FOG's OpenAPI
-  document marks as sensitive or write-only, and every field named like a
-  credential (`adPass`, `token`, ...), is replaced with its length and a short
-  hash. The API token of this server is removed from every answer. If the server
-  cannot read the OpenAPI document, it returns no data.
+  document marks as a credential (`format: password`, or write-only), a plugin's
+  too, is replaced with its length and a short hash. The API token of this server
+  is removed from every answer. If the server cannot read the OpenAPI document,
+  it returns no data.
+- **Known gap: the value of a setting.** The document cannot say which settings
+  are a secret. An update of a secret setting is masked, because FOG hides the
+  stored value. The preview of a `fog_create` on `settings` shows the value.
 - **A secret that FOG shows one time** is the exception, because the call is
   useless without it. The preview says that the answer holds a secret. The
   confirmed call then puts it in the conversation.
@@ -178,7 +181,7 @@ FOG_URL=... FOG_TOKEN=... node scripts/live-confirm.js <host-id>   # LAB ONLY: q
 All requests go through the TypeScript SDK, `@fogproject/sdk`. It is not on npm
 yet, so `vendor/fogproject-sdk-0.1.0-preview.1.tgz` is a copy, built from
 [FOGProject/fog-sdk](https://github.com/FOGProject/fog-sdk) commit
-`e10418b6d674d2f20a0287cf8306cf2d8da27062` (branch `dev`). To rebuild it:
+`69fe3a9904aa81f6bbbaa274b3e28e44c0e2e714` (branch `dev`). To rebuild it:
 
 ```sh
 cd fog-sdk/typescript

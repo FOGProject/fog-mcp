@@ -1,29 +1,5 @@
 import { createHash } from "node:crypto";
 
-/**
- * Keys whose value is a credential. A FOG record can carry one (a host's
- * Active Directory join password, a storage node's FTP password), and a
- * tool result is stored in the model's transcript, where it cannot be
- * taken back. Matched on the key name, case-insensitively, at any depth.
- * Over-matching is the safe direction.
- *
- * This list is the floor. The caller adds every field FOG's OpenAPI
- * document marks as never returned (adPass, productKey, a plugin's own).
- *
- * Not listed on purpose: agentFingerprint and tlsPin (public by
- * construction) and confirm_token (issued by this server, and needed
- * verbatim to finish an action).
- */
-const SECRET_KEYS = new Set([
-  "adpass", "adpasslegacy",
-  "token", "sec_tok", "prev_sec_tok",
-  "upass", "uapitoken",
-  "snpass", "ftppass", "ftppassword",
-  "password", "passwd", "pass", "privkey", "private_key",
-  "apikey", "api_key", "secret", "clientsecret", "client_secret",
-  "bindpwd", "productkey",
-]);
-
 /** Length and a short hash: two values can be told apart, never read. */
 function mask(value) {
   const s = String(value);
@@ -33,19 +9,24 @@ function mask(value) {
 
 /**
  * Masks credential fields, at any depth. Every other value stays as FOG
- * sent it.
+ * sent it. A tool result is stored in the model's transcript, where a
+ * credential cannot be taken back.
+ *
+ * secrets holds the names of the fields that FOG's OpenAPI document marks as a
+ * credential, in lower case. The case of a name does not matter: ADPass, the
+ * version 1 name of adPass, is masked too.
+ *
  * Everything under a credential key is masked too, so a wrapper such as
  * an update preview's { from, to } cannot carry a value past the mask.
  * A boolean stays: it is a flag that shares a credential's name
  * (productKey of a registration profile).
  */
-export function shape(value, extraSecrets = new Set(), secret = false) {
-  const isSecret = (k) => SECRET_KEYS.has(k.toLowerCase()) || extraSecrets.has(k.toLowerCase());
-  if (Array.isArray(value)) return value.map((v) => shape(v, extraSecrets, secret));
+export function shape(value, secrets, secret = false) {
+  if (Array.isArray(value)) return value.map((v) => shape(v, secrets, secret));
   if (value && typeof value === "object") {
     const out = {};
     for (const [k, v] of Object.entries(value)) {
-      out[k] = shape(v, extraSecrets, secret || isSecret(k));
+      out[k] = shape(v, secrets, secret || secrets.has(k.toLowerCase()));
     }
     return out;
   }

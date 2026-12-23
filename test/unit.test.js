@@ -38,14 +38,16 @@ test("config: a token set as the URL is not repeated", () => {
   assert.doesNotMatch(loadConfig({ FOG_URL: "fog_secretvalue", FOG_TOKEN: "x" }).errors.join(), /secretvalue/);
 });
 
-test("shape: masks credential keys at any depth, keeps empty values and flags", () => {
+test("shape: masks the fields the document marks, at any depth, keeps empty values and flags", async () => {
+  const { sensitive } = await catalogOf("openapi");
   // Added by hand: FOG withholds these from the captured answers.
-  const rec = { ...fixture("host").body, ADPass: "hunter2", nested: [{ pass: "x" }], token: "", sec_tok: null, productKey: false };
-  const out = shape(rec);
+  const rec = { ...fixture("host").body, ADPass: "hunter2", nested: [{ pass: "x" }], token: "", key: null, productKey: false, apikey: "shown" };
+  const out = shape(rec, sensitive);
   assert.match(out.ADPass, /^<redacted 7 chars sha256:[0-9a-f]{8}>$/);
   assert.match(out.nested[0].pass, /^<redacted/);
   assert.equal(out.token, "");
-  assert.equal(out.sec_tok, null);
+  assert.equal(out.key, null);
+  assert.equal(out.apikey, "shown", "a name the document does not mark is not a credential");
   assert.equal(out.productKey, false);
   assert.ok(!JSON.stringify(out).includes("hunter2"));
 });
@@ -101,7 +103,7 @@ test("catalog: fields, filters and sorts of a resource", async () => {
   assert.equal(fields.id, "integer, read-only");
   assert.equal(fields.imageId, "integer or null");
   assert.equal(fields.name, "string, required to create");
-  assert.equal(fields.adPass, "string, never returned");
+  assert.equal(fields.adPass, "password, never returned");
   assert.equal(fields.macs, "list of string");
   assert.deepEqual(catalog.filters(hosts).get("useAd"), { type: "boolean", operators: ["ne"] });
   assert.ok(catalog.filters(hosts).get("name").operators.includes("like"));
@@ -110,12 +112,10 @@ test("catalog: fields, filters and sorts of a resource", async () => {
 });
 
 test("catalog: an operation whose answer holds a one-time secret is known", async () => {
-  const plain = await catalogOf("openapi");
-  for (const r of plain.resources.values()) for (const op of r.operations) assert.equal(op.secret, false, op.path);
-  const catalog = await catalogOf("openapi-secrets");
+  const catalog = await catalogOf("openapi");
   const secret = [...catalog.resources.values()].flatMap((r) => r.operations).filter((o) => o.secret).map((o) => `${o.method} ${o.path}`);
   assert.deepEqual(secret.sort(), ["POST /agent-tokens", "POST /boot-pins", "POST /webhooks", "POST /webhooks/{id}/actions/rotate-secret"]);
   const create = catalog.operation(await catalog.resource("webhooks"), "create");
   assert.equal(create.keyed, false, "FOG refuses an Idempotency-Key there");
-  assert.equal(plain.operation(await plain.resource("hosts"), "create").keyed, true);
+  assert.equal(catalog.operation(await catalog.resource("hosts"), "create").keyed, true);
 });

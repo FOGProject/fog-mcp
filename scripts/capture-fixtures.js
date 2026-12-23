@@ -6,7 +6,6 @@
  * is not on this machine. Usage:
  *
  *   FOG_URL=... FOG_TOKEN=... FOG_TOKEN_READONLY=... NODE_EXTRA_CA_CERTS=... node scripts/capture-fixtures.js
- *   ... node scripts/capture-fixtures.js webhook    # only webhook-created.json and openapi-secrets.json
  *
  * Each file is { status, headers, body }, with the headers the tests need.
  */
@@ -75,20 +74,19 @@ async function openapi(name, keep) {
   console.log(`${answer.status} ${name}`);
 }
 
-if (process.argv[2] === "webhook") {
-  // A FOG whose v2 has a webhook create. The secret is replaced: the test
-  // needs a value, not this one.
-  await openapi("openapi-secrets", ["webhooks", "boot-pins", "agent-tokens"]);
-  const created = await send("POST", "/webhooks", { name: "fixture", url: "https://198.51.100.7/hook", events: ["host.created"] });
-  if (!created.body.secret) throw new Error(`No webhook: ${created.status} ${created.body.detail}`);
-  created.body.secret = "example-signing-secret";
-  write("webhook-created", created);
-  process.exit(0);
+/** Saves an answer that holds a one-time secret, with an example in its place. */
+async function saveIssued(name, field, path, body) {
+  const answer = await send("POST", path, body);
+  if (!answer.body[field]) throw new Error(`No ${field}: ${answer.status} ${answer.body.detail}`);
+  answer.body[field] = `example-${field}`;
+  write(name, answer);
+  console.log(`${answer.status} ${name}`);
 }
 
 await openapi("openapi", [
   "openapi", "server-information", "hosts", "groups", "tasks", "task-types", "scheduled-tasks", "multicast-sessions", "images",
-  "storage-nodes", "storage-groups", "mac-address-associations", "inventories", "snapins", "printers", "settings", "webhooks", "ext/locations",
+  "storage-nodes", "storage-groups", "mac-address-associations", "inventories", "snapins", "printers", "settings", "users",
+  "webhooks", "boot-pins", "agent-tokens", "agent-enrollments", "ext/locations", "ext/ldaps",
 ]);
 await save("server-information", "GET", "/server-information");
 await save("task-types", "GET", "/task-types?fields=name&limit=500");
@@ -126,3 +124,6 @@ await save("forbidden-403", "GET", "/tasks", undefined, {}, FOG_TOKEN_READONLY);
 await save("token-401", "GET", "/hosts", undefined, {}, "not-a-token");
 const location = await save("location-created", "POST", "/ext/locations", { name: "lab", storageGroupId: 1 });
 await save("deleted-204", "DELETE", `/ext/locations/${location.body.id}`);
+await saveIssued("webhook-created", "secret", "/webhooks", { name: "fixture", url: "https://198.51.100.7/hook", events: ["host.created"] });
+await saveIssued("boot-pin-created", "pin", "/boot-pins", { imageId: image });
+await saveIssued("agent-token-created", "token", "/agent-tokens", { name: "fixture", expiresTime: new Date(Date.now() + 86400000).toISOString() });

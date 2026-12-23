@@ -1,17 +1,17 @@
 {
   "status": 200,
   "headers": {
-    "etag": "\"aa391f01c1445e1bf7f01a206000d709\"",
-    "fog-request-id": "19719ced9c3d6805d34f5d948bb546b5"
+    "etag": "\"d3723c51437389f58fa51f40224a850b\"",
+    "fog-request-id": "b5ed0c06be5957ac813038ed62a8046c"
   },
   "body": {
-    "id": 4,
+    "id": 1,
     "name": "lab-pc-01",
     "description": "two",
     "ip": "192.0.2.10",
     "imageId": 1,
     "building": 0,
-    "createdTime": "2026-12-23T03:20:37Z",
+    "createdTime": "2026-12-23T10:24:27Z",
     "deployed": null,
     "createdBy": "fog",
     "useAd": false,
@@ -61,7 +61,7 @@
     "printerIds": [],
     "moduleIds": [],
     "groupIds": [
-      3
+      1
     ]
   }
 }

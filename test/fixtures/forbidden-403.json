@@ -1,7 +1,7 @@
 {
   "status": 403,
   "headers": {
-    "fog-request-id": "f6f07dccb856360d65f52149afacd4be",
+    "fog-request-id": "cb51e6b71bf86c17b529330de06ab013",
     "www-authenticate": "Bearer error=\"insufficient_scope\", scope=\"task.view\""
   },
   "body": {
@@ -9,7 +9,7 @@
     "title": "Forbidden",
     "status": 403,
     "detail": "You do not have permission to perform this action.",
-    "instance": "urn:fog:request:f6f07dccb856360d65f52149afacd4be",
+    "instance": "urn:fog:request:cb51e6b71bf86c17b529330de06ab013",
     "code": "auth.forbidden"
   }
 }

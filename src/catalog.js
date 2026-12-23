@@ -82,10 +82,10 @@ export class Catalog {
     }
     this.resources = resources;
 
-    // The fields FOG never answers. A tool result masks them by name, at
-    // any depth, so a preview that echoes one cannot show it. A field marked
-    // "masked" (the value of a setting) is not one of them: FOG itself
-    // answers null when that value is a secret.
+    // The fields that hold a credential. A tool result masks them by name, at
+    // any depth, so a preview that echoes one cannot show it. The value of a
+    // setting is not one of them: only some settings are a secret. See
+    // withholds().
     this.sensitive = new Set();
     for (const schema of Object.values(this.components.schemas || {})) {
       for (const [name, prop] of Object.entries(schema.properties || {})) {
@@ -103,8 +103,9 @@ export class Catalog {
     return out || {};
   }
 
+  /** Whether the document says that a property holds a credential. */
   _isSecret(prop) {
-    return Boolean(prop) && (prop.writeOnly === true || (Boolean(prop["x-fog-sensitive"]) && prop["x-fog-sensitive"] !== "masked"));
+    return prop?.format === "password" || prop?.writeOnly === true;
   }
 
   /**
@@ -128,7 +129,7 @@ export class Catalog {
    * Whether the answer holds a secret that FOG shows one time. The document
    * says so in one of two ways: the answer declares a Cache-Control header
    * (FOG declares it only on an answer that must not be stored), or a
-   * property of the answer is marked as one that is not returned again.
+   * property of the answer is marked as a credential.
    */
   _answersSecret(op) {
     return this._success(op).some((r) =>

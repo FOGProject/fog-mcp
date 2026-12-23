@@ -1,17 +1,17 @@
 {
   "status": 200,
   "headers": {
-    "fog-request-id": "e14465e4ccd6bb4e2793bb502fd69d60"
+    "fog-request-id": "8b96545bd19c7632689ba04822d7ca53"
   },
   "body": {
     "data": [
       {
-        "id": 6,
-        "name": "- lab-pc-01 2026-12-23 03:20:38",
+        "id": 1,
+        "name": "- lab-pc-01 2026-12-23 10:24:28",
         "checkInTime": null,
-        "hostId": 4,
+        "hostId": 1,
         "stateId": 1,
-        "createdTime": "2026-12-23T03:20:38Z",
+        "createdTime": "2026-12-23T10:24:28Z",
         "createdBy": "API",
         "isForced": false,
         "scheduledStartTime": null,
@@ -33,7 +33,7 @@
         "wol": false,
         "bypassBitlocker": false,
         "diskSelect": false,
-        "stateChangedTime": "2026-12-23T03:20:38Z",
+        "stateChangedTime": "2026-12-23T10:24:28Z",
         "mac": "",
         "multicastSessionId": null,
         "linkMbps": null,

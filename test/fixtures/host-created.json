@@ -1,17 +1,17 @@
 {
   "status": 201,
   "headers": {
-    "fog-request-id": "02809a4d5873815509b6cea143bd49b6",
-    "location": "/fog/api/v2/hosts/4"
+    "fog-request-id": "92e22405132dbd2f5a280cce574a132f",
+    "location": "/fog/api/v2/hosts/1"
   },
   "body": {
-    "id": 4,
+    "id": 1,
     "name": "lab-pc-01",
     "description": "one",
     "ip": "192.0.2.10",
     "imageId": 1,
     "building": 0,
-    "createdTime": "2026-12-23T03:20:37Z",
+    "createdTime": "2026-12-23T10:24:27Z",
     "deployed": null,
     "createdBy": "fog",
     "useAd": false,

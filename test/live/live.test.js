@@ -176,6 +176,32 @@ test("a plugin resource appears by itself and takes every operation", async () =
   assert.equal(ok((await confirm("fog_delete", { resource: "ext/locations", id })).done).deleted, true);
 });
 
+test("a one-time secret is in one answer only, and its record can be deleted", async () => {
+  const image = ok((await confirm("fog_create", {
+    resource: "images", fields: { name: `mcp${run}`, path: `mcp${run}`, imageTypeId: 1, imagePartitionTypeId: 1, osId: 9 },
+  })).done).created.id;
+  const { resources } = ok(await call("fog_resources"));
+  assert.ok(resources.includes("agent-enrollments"));
+  for (const [resource, field, fields] of [
+    ["webhooks", "secret", { name: `mcp-${run}`, url: "https://198.51.100.7/hook", events: ["host.created"] }],
+    ["boot-pins", "pin", { imageId: image }],
+    ["agent-tokens", "token", { name: `mcp-${run}`, expiresTime: new Date(Date.now() + 86400000).toISOString() }],
+  ]) {
+    assert.ok(resources.includes(resource), resource);
+    const { preview, done, confirm_token } = await confirm("fog_create", { resource, fields });
+    assert.match(preview.notice, /secret that FOG shows one time/);
+    const { id, [field]: secret } = ok(done).created;
+    assert.ok(secret && !secret.startsWith("<redacted"), resource);
+    assert.match((await call("fog_create", { resource, fields, confirm_token })).error, /used/);
+    if (resource !== "boot-pins") await call("fog_list", { resource });
+    const gone = await confirm("fog_delete", { resource, id });
+    assert.equal(gone.preview.guarded, resource === "webhooks");
+    assert.equal(ok(gone.done).deleted, true);
+    assert.equal(output.filter((text) => text.includes(`"${secret}"`)).length, 1, `${resource} shows it once`);
+  }
+  assert.equal(ok((await confirm("fog_delete", { resource: "images", id: image })).done).deleted, true);
+});
+
 test("a wrong token is refused and not repeated", async () => {
   const wrong = `fog_${"0123456789abcdef".repeat(3)}`;
   const { error } = await (await connect(wrong))("fog_count", { resource: "hosts" });

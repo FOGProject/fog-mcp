@@ -1,13 +1,13 @@
 {
   "status": 200,
   "headers": {
-    "fog-request-id": "01672101f6b80fab951379f76745d1ff"
+    "fog-request-id": "77887d39a51289303243d0b846cad275"
   },
   "body": {
     "data": [
       {
-        "id": 4,
-        "hostId": 4,
+        "id": 1,
+        "hostId": 1,
         "mac": "02:00:00:00:00:01",
         "description": "",
         "pending": false,

@@ -47,7 +47,10 @@ preview: a name in it can still change.
   message that an outcome is unknown arrives.
 - A delete is tied to its preview, as an update is: if the record changed after
   the preview, FOG refuses.
-- A preview says when the answer will hold a secret that FOG shows one time.
+- `fog_create` makes webhooks, boot PINs and agent tokens. The preview says that
+  the answer holds a secret, and the confirmed call shows the secret one time.
+- Credentials are masked where FOG's document marks them, a plugin's too, and not
+  by a list of names. The value of a setting in a `fog_create` is not masked.
 - An error shows FOG's error code, each refused field, and the FOG-Request-Id.
 - The API token is removed from every answer, also when FOG sends it back.
 

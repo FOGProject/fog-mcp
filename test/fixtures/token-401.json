@@ -1,14 +1,14 @@
 {
   "status": 401,
   "headers": {
-    "fog-request-id": "299bcb8db161876f69f7e5ea8511f1e0"
+    "fog-request-id": "a09c848f96425a5a16d0c4ba25390f5e"
   },
   "body": {
     "type": "https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#auth.token_invalid",
     "title": "The token is not valid",
     "status": 401,
     "detail": "The bearer token is not valid.",
-    "instance": "urn:fog:request:299bcb8db161876f69f7e5ea8511f1e0",
+    "instance": "urn:fog:request:a09c848f96425a5a16d0c4ba25390f5e",
     "code": "auth.token_invalid"
   }
 }

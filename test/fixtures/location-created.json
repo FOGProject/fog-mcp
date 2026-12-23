@@ -1,15 +1,15 @@
 {
   "status": 201,
   "headers": {
-    "fog-request-id": "de1464f34f1dfd37d87074de89c6807d",
-    "location": "/fog/api/v2/ext/locations/3"
+    "fog-request-id": "7ff634a5f0a822bfa607fe7afe04c274",
+    "location": "/fog/api/v2/ext/locations/1"
   },
   "body": {
-    "id": 3,
+    "id": 1,
     "name": "lab",
     "description": "",
     "createdBy": "fog",
-    "createdTime": "2026-12-23T03:20:38Z",
+    "createdTime": "2026-12-23T10:24:28Z",
     "storageGroupId": 1,
     "storageNodeId": null,
     "tftp": false,

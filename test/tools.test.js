@@ -151,20 +151,75 @@ test("create: the token creates once, and sends what the preview showed", async 
   assert.equal(posts[0].headers["idempotency-key"], `fog-mcp-${json.confirm_token}`);
 });
 
-test("create: a one-time secret is announced in the preview and shown after the confirm", async () => {
-  const created = fixture("webhook-created");
-  const { call, calls } = await connect({ "GET /openapi": fixture("openapi-secrets"), "POST /webhooks": created });
-  const args = { resource: "webhooks", fields: { name: "fixture", url: "https://198.51.100.7/hook", events: ["host.created"] } };
-  const { json } = await call("fog_create", args);
-  assert.match(json.preview.notice, /secret that FOG shows one time/);
-  const r = await call("fog_create", { ...args, confirm_token: json.confirm_token });
-  assert.equal(r.json.created.secret, created.body.secret);
-  const post = calls.find((c) => c.method === "POST");
-  assert.equal(post.headers["idempotency-key"], undefined, "FOG refuses the key on such an operation");
+const ISSUED = [
+  ["webhooks", "secret", "webhook-created", { url: "https://198.51.100.7/hook", events: ["host.created"] }],
+  ["boot-pins", "pin", "boot-pin-created", { imageId: 1 }],
+  ["agent-tokens", "token", "agent-token-created", { name: "fixture", expiresTime: "2030-01-01T00:00:00Z" }],
+];
+
+test("create: a one-time secret is announced in the preview and shown once, after the confirm", async () => {
+  for (const [resource, field, name, fields] of ISSUED) {
+    const created = fixture(name);
+    const secret = created.body[field];
+    const { call, calls } = await connect({ [`POST /${resource}`]: created });
+    assert.ok((await call("fog_resources")).json.resources.includes(resource));
+    const args = { resource, fields };
+    const { json, text } = await call("fog_create", args);
+    assert.match(json.preview.notice, /secret that FOG shows one time/, resource);
+    assert.deepEqual(json.preview.request.body, fields);
+    assert.ok(!text.includes(secret), resource);
+    const confirmed = { ...args, confirm_token: json.confirm_token };
+    assert.equal((await call("fog_create", confirmed)).json.created[field], secret);
+    const again = await call("fog_create", confirmed);
+    assert.match(again.text, /confirm_token is unknown, used/);
+    assert.ok(!again.text.includes(secret), resource);
+    const posts = calls.filter((c) => c.method === "POST");
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0].headers["idempotency-key"], undefined, "FOG refuses the key on such an operation");
+  }
 });
 
-test("create: a call that takes no Idempotency-Key is never resent", async () => {
-  const { call, calls } = await connect({ "GET /openapi": fixture("openapi-secrets"), "POST /webhooks": DROP });
+test("create: an answer with a secret that cannot be read does not put it in the error", async () => {
+  for (const [resource, field, name, fields] of ISSUED) {
+    const created = fixture(name);
+    const { call } = await connect({ [`POST /${resource}`]: { ...created, text: JSON.stringify(created.body).slice(0, -1) } });
+    const { json } = await call("fog_create", { resource, fields });
+    const { isError, text } = await call("fog_create", { resource, fields, confirm_token: json.confirm_token });
+    assert.equal(isError, true);
+    assert.match(text, /not JSON.*outcome is unknown/);
+    assert.ok(!text.includes(created.body[field]), resource);
+  }
+});
+
+test("delete: a boot PIN and an agent token go without If-Match", async () => {
+  for (const [resource, , name] of ISSUED.slice(1)) {
+    const { id } = fixture(name).body;
+    const { call, calls } = await connect({ [`DELETE /${resource}/${id}`]: fixture("deleted-204") });
+    const { json } = await call("fog_delete", { resource, id });
+    assert.equal(json.preview.guarded, false);
+    assert.equal((await call("fog_delete", { resource, id, confirm_token: json.confirm_token })).json.deleted, true);
+    assert.equal(calls.at(-1).headers["if-match"], undefined);
+  }
+});
+
+test("a credential in a write is masked where the document marks it, a plugin's too", async () => {
+  const { call } = await connect({ [`GET ${HOST_PATH}`]: fixture("host") });
+  for (const [resource, ...names] of [
+    ["hosts", "adPass", "adPassLegacy", "productKey"], ["storage-nodes", "pass", "key"], ["users", "password"], ["ext/ldaps", "bindPwd"],
+  ]) {
+    const fields = { name: "x", ...Object.fromEntries(names.map((n) => [n, "hunter2"])) };
+    const { json, text } = await call("fog_create", { resource, fields });
+    assert.doesNotMatch(text, /hunter2/, resource);
+    for (const n of names) assert.match(json.preview.request.body[n], /^<redacted 7 chars/, n);
+    assert.equal(json.preview.request.body.name, "x");
+  }
+  const { json, text } = await call("fog_update", { resource: "hosts", id: HOST.id, fields: { productKey: "hunter2" } });
+  assert.doesNotMatch(text, /hunter2/);
+  assert.match(json.preview.changes.productKey.to, /^<redacted/);
+});
+
+test("create: a call that takes no Idempotency-Key is not resent when its answer is lost", async () => {
+  const { call, calls } = await connect({ "POST /webhooks": DROP });
   const args = { resource: "webhooks", fields: { name: "fixture" } };
   const { json } = await call("fog_create", args);
   const again = { ...args, confirm_token: json.confirm_token };
@@ -280,7 +335,7 @@ test("list_images, storage_status, task_types and active_tasks", async () => {
 test("start_task: first call previews and sends nothing that changes FOG", async () => {
   const { call, calls } = await connect({ [`GET ${HOST_PATH}`]: fixture("host") });
   const r = await call("fog_start_task", { target: "hosts", id: HOST.id, task_type: "deploy" });
-  assert.match(r.json.preview.action, /"Deploy" \(task type 1\) on hosts 4 "lab-pc-01"/);
+  assert.equal(r.json.preview.action, `Queue "Deploy" (task type 1) on hosts ${HOST.id} "lab-pc-01"`);
   assert.deepEqual(r.json.preview.request, { method: "POST", path: `/api/v2${TASKS}`, body: { taskTypeId: 1 } });
   assert.ok(r.json.confirm_token);
   assert.ok(reads(calls));

@@ -599,7 +599,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       // The new value of a secret setting is as secret as the stored one.
       const hidden = new Set(Object.keys(fields).filter((k) => catalog.withholds(op, k, rec)));
       const from = (k) => (hidden.has(k) ? "(stored value is hidden)" : k in rec ? rec[k] : "(FOG does not return this field)");
-      const shown = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, shape(v, undefined, hidden.has(k))]));
+      const shown = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, shape(v, catalog.sensitive, hidden.has(k))]));
       return guard({
         action: `Update ${resource.name} ${id} "${rec.name ?? ""}"`,
         changes: Object.fromEntries(Object.keys(fields).map((k) => [k, { from: from(k), to: shown[k] }])),
