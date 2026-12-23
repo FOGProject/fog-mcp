@@ -1,16 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadConfig } from "../src/config.js";
-import { encodeFilter } from "../src/client.js";
+import { Catalog } from "../src/catalog.js";
 import { shape } from "../src/shape.js";
 import { ConfirmStore, signature, TTL_MS } from "../src/confirm.js";
 import { fixture } from "./helpers.js";
 
-test("config: https URL and token load; /api/v1 suffix is removed", () => {
-  const c = loadConfig({ FOG_URL: "https://fog.example/fog/api/v1/", FOG_TOKEN: " t " });
-  assert.deepEqual(c.errors, []);
-  assert.equal(c.apiBase, "https://fog.example/fog/api/v1");
-  assert.equal(c.token, "t");
+async function catalogOf(name) {
+  const catalog = new Catalog({ request: async () => ({ data: fixture(name).body }) });
+  await catalog.load();
+  return catalog;
+}
+
+test("config: https URL and token load; an /api/v1 or /api/v2 suffix is removed", () => {
+  for (const suffix of ["", "/", "/api/v1", "/api/v1/", "/api/v2", "/api/v2/"]) {
+    const c = loadConfig({ FOG_URL: `https://fog.example/fog${suffix}`, FOG_TOKEN: " t " });
+    assert.deepEqual(c.errors, []);
+    assert.equal(c.url, "https://fog.example/fog");
+    assert.equal(c.token, "t");
+  }
 });
 
 test("config: missing values are named", () => {
@@ -26,43 +34,24 @@ test("config: http:// is refused unless FOG_ALLOW_HTTP=1", () => {
   assert.match(loadConfig({ FOG_URL: "ftp://fog/fog", FOG_TOKEN: "t" }).errors.join(), /https/);
 });
 
-test("filter: & = % in a value stay inside that field after FOG's decode", () => {
-  const where = { name: "a&b=c", description: "50%+x", id: [3, 4] };
-  const encoded = encodeFilter(where);
-  // FOG decodes the HTTP query once, then parse_str() decodes once more.
-  const url = new URL("https://x/?" + new URLSearchParams({ filter: encoded }));
-  const fogSide = new URLSearchParams(url.searchParams.get("filter"));
-  assert.equal(fogSide.get("name"), "a&b=c");
-  assert.equal(fogSide.get("description"), "50%+x");
-  // FOG reads a comma as "any of"; an array arrives in that form.
-  assert.equal(fogSide.get("id"), "3,4");
-  assert.equal(encodeFilter({ a: null, b: undefined }), "");
+test("config: a token set as the URL is not repeated", () => {
+  assert.doesNotMatch(loadConfig({ FOG_URL: "fog_secretvalue", FOG_TOKEN: "x" }).errors.join(), /secretvalue/);
 });
 
-test("filter: true and false become the flag values 1 and 0", () => {
-  const fogSide = new URLSearchParams(encodeFilter({ isEnabled: true, protected: false }));
-  assert.equal(fogSide.get("isEnabled"), "1");
-  assert.equal(fogSide.get("protected"), "0");
+test("shape: drops page markup, keeps the rest", () => {
+  const out = shape({ name: "location", icon: '<i class="fas fa-location-dot"></i>' });
+  assert.deepEqual(out, { name: "location" });
 });
 
-test("shape: drops grid markup, keeps the plain counterparts", () => {
-  const row = fixture("host-list").data[0];
-  assert.match(row.mainlink, /^<a /);
-  const out = shape(row);
-  assert.equal(out.mainlink, undefined);
-  assert.equal(out.pingstatus, undefined);
-  assert.equal(out.name, row.name);
-  assert.equal(out.pingstatustext, row.pingstatustext);
-});
-
-test("shape: masks credential keys at any depth, keeps empty values", () => {
+test("shape: masks credential keys at any depth, keeps empty values and flags", () => {
   // Added by hand: FOG withholds these from the captured answers.
-  const rec = { ...fixture("host-105"), ADPass: "hunter2", nested: [{ pass: "x" }], token: "", sec_tok: null };
+  const rec = { ...fixture("host").body, ADPass: "hunter2", nested: [{ pass: "x" }], token: "", sec_tok: null, productKey: false };
   const out = shape(rec);
   assert.match(out.ADPass, /^<redacted 7 chars sha256:[0-9a-f]{8}>$/);
   assert.match(out.nested[0].pass, /^<redacted/);
   assert.equal(out.token, "");
   assert.equal(out.sec_tok, null);
+  assert.equal(out.productKey, false);
   assert.ok(!JSON.stringify(out).includes("hunter2"));
 });
 
@@ -85,4 +74,53 @@ test("confirm: a token works once, for the same signature, before it expires", (
   now += TTL_MS;
   assert.equal(store.consume(t2, sig), null, "expired");
   assert.equal(store.consume(undefined, sig), null);
+});
+
+test("catalog: resources, plugin resources and version 1 names come from the document", async () => {
+  const catalog = await catalogOf("openapi");
+  assert.ok(catalog.names().includes("hosts"));
+  assert.ok(catalog.names().includes("ext/locations"));
+  assert.ok(!catalog.names().includes("openapi"), "a document of the server is not a list of records");
+  assert.equal((await catalog.resource("host")).name, "hosts");
+  assert.equal((await catalog.resource("multicastsession")).name, "multicast-sessions");
+  assert.equal((await catalog.resource("/hosts/")).name, "hosts");
+  assert.equal((await catalog.resource("location")).name, "ext/locations");
+  await assert.rejects(catalog.resource("os"), /no resource "os"\. Its resources are: .*hosts, /);
+});
+
+test("catalog: a plugin installed later is found after a minute", async () => {
+  const doc = fixture("openapi").body;
+  const without = { ...doc, paths: Object.fromEntries(Object.entries(doc.paths).filter(([p]) => !p.startsWith("/ext/"))) };
+  const answers = [without, doc];
+  const catalog = new Catalog({ request: async () => ({ data: answers.shift() }) });
+  await assert.rejects(catalog.resource("ext/locations"), /no resource/);
+  assert.equal(answers.length, 1, "not read again at once");
+  catalog.readAt = 0;
+  assert.equal((await catalog.resource("ext/locations")).name, "ext/locations");
+});
+
+test("catalog: fields, filters and sorts of a resource", async () => {
+  const catalog = await catalogOf("openapi");
+  const hosts = await catalog.resource("hosts");
+  const fields = catalog.fields(hosts);
+  assert.equal(fields.id, "integer, read-only");
+  assert.equal(fields.imageId, "integer or null");
+  assert.equal(fields.name, "string, required to create");
+  assert.equal(fields.adPass, "string, never returned");
+  assert.equal(fields.macs, "list of string");
+  assert.deepEqual(catalog.filters(hosts).get("useAd"), { type: "boolean", operators: ["ne"] });
+  assert.ok(catalog.filters(hosts).get("name").operators.includes("like"));
+  assert.ok(catalog.sorts(hosts).includes("name"));
+  assert.ok(!catalog.sorts(hosts).some((s) => s.startsWith("-")));
+});
+
+test("catalog: an operation whose answer holds a one-time secret is known", async () => {
+  const plain = await catalogOf("openapi");
+  for (const r of plain.resources.values()) for (const op of r.operations) assert.equal(op.secret, false, op.path);
+  const catalog = await catalogOf("openapi-secrets");
+  const secret = [...catalog.resources.values()].flatMap((r) => r.operations).filter((o) => o.secret).map((o) => `${o.method} ${o.path}`);
+  assert.deepEqual(secret.sort(), ["POST /agent-tokens", "POST /boot-pins", "POST /webhooks", "POST /webhooks/{id}/actions/rotate-secret"]);
+  const create = catalog.operation(await catalog.resource("webhooks"), "create");
+  assert.equal(create.keyed, false, "FOG refuses an Idempotency-Key there");
+  assert.equal(plain.operation(await plain.resource("hosts"), "create").keyed, true);
 });

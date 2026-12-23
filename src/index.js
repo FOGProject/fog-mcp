@@ -5,20 +5,41 @@ import { createRequire } from "node:module";
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { loadConfig } from "./config.js";
-import { FogClient } from "./client.js";
+import { FogClient, StaticToken } from "@fogproject/sdk";
+import { Catalog } from "./catalog.js";
 import { ConfirmStore } from "./confirm.js";
 import { registerTools } from "./tools.js";
 
 const { version } = createRequire(import.meta.url)("../package.json");
 
-/** Builds the server; the tests call this with a fake fetch. */
-export function createServer(env = process.env, fetchImpl = globalThis.fetch) {
-  const config = loadConfig(env);
+// Seconds for one attempt. MCP clients give up on a tool call after a minute.
+const TIMEOUT = 30;
+
+/** Builds the server. */
+export function createServer(env = process.env) {
+  const { errors, url, token, allowHttp } = loadConfig(env);
+  let fog = null;
+  if (!errors.length) {
+    try {
+      fog = new FogClient({
+        baseUrl: url,
+        credential: new StaticToken(token),
+        allowHttp,
+        timeout: TIMEOUT,
+        appId: `fog-mcp/${version}`,
+      });
+    } catch (e) {
+      errors.push(`FOG_URL is not usable. ${e.message}`);
+    }
+  }
   const server = new McpServer({ name: "fog", version });
   registerTools(server, {
-    client: new FogClient(config, fetchImpl),
+    fog,
+    catalog: new Catalog(fog),
     confirm: new ConfirmStore(),
-    configErrors: config.errors,
+    configErrors: errors,
+    url,
+    token,
   });
   return server;
 }

@@ -1,1 +1,15 @@
-{"error":"You do not have permission to perform this action.","code":"auth.forbidden"}
+{
+  "status": 403,
+  "headers": {
+    "fog-request-id": "f6f07dccb856360d65f52149afacd4be",
+    "www-authenticate": "Bearer error=\"insufficient_scope\", scope=\"task.view\""
+  },
+  "body": {
+    "type": "https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#auth.forbidden",
+    "title": "Forbidden",
+    "status": 403,
+    "detail": "You do not have permission to perform this action.",
+    "instance": "urn:fog:request:f6f07dccb856360d65f52149afacd4be",
+    "code": "auth.forbidden"
+  }
+}

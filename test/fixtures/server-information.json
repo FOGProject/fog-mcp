@@ -1,0 +1,13 @@
+{
+  "status": 200,
+  "headers": {
+    "fog-request-id": "a8555dbeaf3636b0de11ee56bca70dbe"
+  },
+  "body": {
+    "version": "1.8.1",
+    "ip": null,
+    "hostname": null,
+    "osName": null,
+    "installType": null
+  }
+}

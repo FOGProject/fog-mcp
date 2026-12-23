@@ -1,0 +1,21 @@
+{
+  "status": 422,
+  "headers": {
+    "fog-request-id": "76ca11504cd9fe8977be93899d28c0a9"
+  },
+  "body": {
+    "type": "https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#validation.unknown_field",
+    "title": "Unknown field",
+    "status": 422,
+    "detail": "fields: primac is not one of: id, name, description, ip, imageId, building, createdTime, deployed, createdBy, useAd, adDomain, adOu, adUser, printerLevel, kernelArgs, kernel, kernelDevice, init, pending, pingStatus, pingMethod, lastPing, lastCheckin, archId, sbState, sbStateTime, sbEnrolled, sbEnrollCert, sbEnrollVia, biosExit, efiExit, enforce, tokenLock, tokenLockTime, agentFingerprint, agentNotAfter, agentVersion, agentDesiredVersion, agentUpdateRing, agentCheckin, agentUpdateState, authFailSince, authFailCode, authFailCount, authFailIp, softwareLevel, hardwareModelId, hardwareModelManual, siteScopeId, macs, snapinIds, printerIds, moduleIds, groupIds",
+    "instance": "urn:fog:request:76ca11504cd9fe8977be93899d28c0a9",
+    "code": "validation.unknown_field",
+    "errors": [
+      {
+        "field": "fields",
+        "code": "validation.unknown_field",
+        "message": "primac is not one of: id, name, description, ip, imageId, building, createdTime, deployed, createdBy, useAd, adDomain, adOu, adUser, printerLevel, kernelArgs, kernel, kernelDevice, init, pending, pingStatus, pingMethod, lastPing, lastCheckin, archId, sbState, sbStateTime, sbEnrolled, sbEnrollCert, sbEnrollVia, biosExit, efiExit, enforce, tokenLock, tokenLockTime, agentFingerprint, agentNotAfter, agentVersion, agentDesiredVersion, agentUpdateRing, agentCheckin, agentUpdateState, authFailSince, authFailCode, authFailCount, authFailIp, softwareLevel, hardwareModelId, hardwareModelManual, siteScopeId, macs, snapinIds, printerIds, moduleIds, groupIds"
+      }
+    ]
+  }
+}

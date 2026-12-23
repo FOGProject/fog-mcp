@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
  * Over-matching is the safe direction.
  *
  * This list is the floor. The caller adds every field FOG's OpenAPI
- * document marks x-fog-sensitive (bindPwd, clientSecret, productKey, ...).
+ * document marks as never returned (adPass, productKey, a plugin's own).
  *
  * Not listed on purpose: agentFingerprint and tlsPin (public by
  * construction) and confirm_token (issued by this server, and needed
@@ -32,9 +32,8 @@ function mask(value) {
 }
 
 /**
- * FOG's list rows carry display markup for its web grids (mainlink,
- * imageLink, pingstatus). Each has a plain counterpart (name, imagename,
- * pingstatustext), so the markup only costs tokens.
+ * A few FOG fields hold display markup for its web pages (the icon of a
+ * plugin). It says nothing to a reader here and costs tokens.
  */
 function isMarkup(value) {
   return typeof value === "string" && /^\s*<(a|span|i|div|b|strong|em|small)\b[^>]*>/i.test(value);
@@ -44,6 +43,8 @@ function isMarkup(value) {
  * Removes markup fields and masks credential fields, at any depth.
  * Everything under a credential key is masked too, so a wrapper such as
  * an update preview's { from, to } cannot carry a value past the mask.
+ * A boolean stays: it is a flag that shares a credential's name
+ * (productKey of a registration profile).
  */
 export function shape(value, extraSecrets = new Set(), secret = false) {
   const isSecret = (k) => SECRET_KEYS.has(k.toLowerCase()) || extraSecrets.has(k.toLowerCase());
@@ -57,7 +58,7 @@ export function shape(value, extraSecrets = new Set(), secret = false) {
     return out;
   }
   // "" and null stay: they are how a caller tells "not set" from "set".
-  if (secret && value !== "" && value != null) return mask(value);
+  if (secret && value !== "" && value != null && typeof value !== "boolean") return mask(value);
   return value;
 }
 

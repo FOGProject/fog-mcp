@@ -1,37 +1,35 @@
 import { z } from "zod";
-import { encodeFilter, FogError } from "./client.js";
+import { FogError, FogPermissionError, FogValidationError } from "@fogproject/sdk";
+import { describe, outcomeUnknown } from "./errors.js";
 import { shape, pick } from "./shape.js";
 import { signature, TTL_MS } from "./confirm.js";
 
 const HOST_ROW = [
-  "id", "name", "description", "ip", "primac", "imageID", "imagename", "groups",
-  "pingstatustext", "lastcheckin", "deployed", "agentVersion", "pending",
+  "id", "name", "description", "ip", "macs", "imageId", "groupIds",
+  "pingStatus", "lastCheckin", "deployed", "agentVersion", "pending",
 ];
 const IMAGE_ROW = [
-  "id", "name", "description", "osID", "imageTypeID", "size", "srvsize", "deployed",
+  "id", "name", "description", "osId", "imageTypeId", "size", "srvSize", "deployed",
   "isEnabled", "toReplicate", "protected", "path",
 ];
 const NODE_ROW = [
-  "id", "name", "ip", "storagegroupID", "storagegroupName", "isMaster", "isEnabled",
-  "maxClients", "clientload", "path",
+  "id", "name", "ip", "storageGroupId", "storageGroupName", "isMaster", "isEnabled",
+  "maxClients", "activeTasks", "path",
 ];
 const TASK_ROW = [
-  "id", "name", "hostID", "typeID", "type", "stateID", "pct", "dataCopied", "dataTotal",
+  "id", "name", "hostId", "typeId", "type", "stateId", "imageId", "storageNodeId", "percent", "dataCopied", "dataTotal",
   "timeElapsed", "timeRemaining", "createdTime", "createdBy",
 ];
-const SESSION_ROW = ["id", "name", "image", "clients", "sessclients", "stateID", "percent", "starttime"];
+const SESSION_ROW = ["id", "name", "image", "clients", "sessClients", "stateId", "percent", "startTime"];
 
-// The task targets that FOG's POST /{target}/{id}/task accepts from this tool.
-const TASK_TARGETS = ["host", "group"];
-// The resources whose active task FOG cancels with DELETE /{r}/{id}/cancel.
-const CANCEL_TARGETS = ["host", "group", "task", "multicastsession", "scheduledtask", "snapinjob", "snapintask"];
+// FOG's task states 1 to 3 are Queued, Checked In and In-Progress. Every
+// later one is final.
+const ACTIVE = { stateId: { lte: 3 } };
+// Most related records of one kind that a host summary names.
+const RELATED = 20;
 
 const MAC = /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i;
 const IPV4 = /^(\d{1,3}\.){3}\d{1,3}$/;
-
-function failure(message) {
-  return { content: [{ type: "text", text: `Error: ${message}` }], isError: true };
-}
 
 const READ = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const DESTROY = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };
@@ -40,11 +38,8 @@ const confirmArg = z.string().optional().describe(
   "Leave out on the first call: it changes nothing and returns a preview and a confirm_token. " +
   "Show the preview to the user. Call again with the same arguments and that token to act."
 );
+const resourceArg = z.string().describe("A name from fog_resources, e.g. hosts, images, snapins, ext/<plugin resource>");
 
-/**
- * Reads one list page by offset. Offset paging works with every sort;
- * FOG's keyset cursor refuses a sort on a nullable, enum or text column.
- */
 /**
  * A copy with object keys sorted. FOG compares a repeated Idempotency-Key
  * against the raw request body, so a retry must send the same bytes even
@@ -54,36 +49,37 @@ function sortedKeys(value) {
   return JSON.parse(signature(value));
 }
 
-async function page(client, resource, { filter, sort, fields, limit = 50, start = 0 } = {}) {
-  const query = { start, length: limit };
-  if (filter && Object.keys(filter).length) query.filter = encodeFilter(filter);
-  if (sort) query.sort = sort;
-  if (fields && fields.length) query.fields = fields.join(",");
-  const res = await client.request("GET", `/${resource}`, { query });
-  const rows = res.data || [];
-  // FOG sets links.next only when more rows follow.
-  return { rows, next_start: res.links && res.links.next ? start + rows.length : null };
-}
-
-export function registerTools(server, { client, confirm, configErrors }) {
-  const cache = {};
-
-  /** A tool result: shaped, with FOG's own sensitive fields masked. */
-  const maskedResult = async (data) => ({
-    content: [{ type: "text", text: JSON.stringify(shape(data, await client.sensitiveNames()), null, 2) }],
+export function registerTools(server, { fog, catalog, confirm, configErrors, url, token }) {
+  /**
+   * A tool result: shaped, with the fields FOG never returns masked.
+   * `reveal` keeps a secret that FOG shows one time, after the confirm step.
+   * The API token of this server is removed whatever the result holds.
+   */
+  const result = (data, { reveal = false } = {}) => {
+    const text = JSON.stringify(reveal ? data : shape(data, catalog.sensitive), null, 2);
+    return { content: [{ type: "text", text: text.replaceAll(token, "[redacted]") }] };
+  };
+  const failure = (message) => ({
+    content: [{ type: "text", text: `Error: ${token ? message.replaceAll(token, "[redacted]") : message}` }],
+    isError: true,
   });
 
-  /**
-   * Task type names by id, read once. Reading them needs task.view, which
-   * a token that may only queue tasks can lack, so a refusal is not fatal
-   * where a name is only a label.
-   */
-  const taskTypeNames = async () => {
-    if (!cache.types) {
-      const res = await client.request("GET", "/tasktype/names");
-      cache.types = new Map((res.data || []).map((t) => [t.id, t.name]));
-    }
-    return cache.types;
+  /** One page of a resource. */
+  const page = async (resource, query, options) =>
+    (await fog.resource(resource).list(query, options).byPage().next()).value;
+
+  /** Task type names by id. The list has under 50 types. */
+  const taskTypeNames = async (options) =>
+    new Map((await page("/task-types", { fields: ["name"], limit: 500 }, options)).data.map((t) => [t.id, t.name]));
+
+  /** Records of a resource by id, with their names. One that cannot be read keeps its id and says why. */
+  const named = async (resource, ids, options) => {
+    const shown = await Promise.all(ids.slice(0, RELATED).map((id) =>
+      fog.resource(resource).get(id, { ...options, fields: ["name"] }).then((r) => r.data, (e) => {
+        options.signal?.throwIfAborted();
+        return { id, error: e.code || e.name };
+      })));
+    return [...shown, ...ids.slice(RELATED).map((id) => ({ id }))];
   };
 
   /**
@@ -92,54 +88,83 @@ export function registerTools(server, { client, confirm, configErrors }) {
    * act only if the token is live and was issued for the same arguments.
    *
    * The token is spent before the action, so two calls with one token
-   * cannot both act. When the outcome is unknown, the token is put back:
-   * a network error, a timeout, a 5xx, or 409 idempotency.in_progress
-   * (FOG still runs the first request). A retry with the same token then
-   * repeats the same request: the same Idempotency-Key, so FOG answers a
-   * task or a create with its stored result; the same If-Match, so FOG
-   * refuses an update that already landed (412). A second delete gets
-   * 404. A cancel is not resent: a host's or a group's cancel acts on
-   * whatever task is active then, which may be a new one.
+   * cannot both act. When the outcome is unknown (outcomeUnknown), the
+   * token is put back. A retry with the same token then repeats the same
+   * request: the same Idempotency-Key, so FOG answers a task or a create
+   * with its stored result; the same If-Match, so FOG refuses an update
+   * that already landed (412). A second delete gets 404. A cancel is not
+   * resent: a host's or a group's cancel acts on whatever task is active
+   * then, which may be a new one.
    *
-   * preview(keep) may call keep(value) to save state for the action,
-   * which act(idempotencyKey, kept) receives.
+   * op is the operation that act() calls. preview(keep) may call
+   * keep(value) to save state for the action, which act(key, kept) gets.
+   * key is the Idempotency-Key, or false when FOG takes none on this
+   * operation: such a call is never resent.
    *
    * retrySafe(kept) says whether resending is safe. When it is not, an
    * unknown outcome still spends the token: the next try needs a fresh
    * preview, which shows the state after whatever the first try did.
    */
-  const confirmed = async (args, token, preview, act, retrySafe = () => true) => {
+  const confirmed = async (args, confirmToken, op, preview, act, retrySafe = () => true) => {
     const sig = signature(args);
-    if (!token) {
-      let kept = null;
+    if (!confirmToken) {
+      let kept;
       const shown = await preview((value) => { kept = value; });
-      return maskedResult({ preview: shown, confirm_token: confirm.issue(sig, kept), expires_in_seconds: TTL_MS / 1000 });
+      if (op.description) shown.effect = op.description;
+      if (op.secret) {
+        shown.notice = "The answer holds a secret that FOG shows one time. A confirmed call puts it in this conversation.";
+      }
+      return result({ preview: shown, confirm_token: confirm.issue(sig, kept), expires_in_seconds: TTL_MS / 1000 });
     }
-    const entry = confirm.consume(token, sig);
+    const entry = confirm.consume(confirmToken, sig);
     if (!entry) {
       throw new Error("The confirm_token is unknown, used, expired, or was issued for other arguments. Call again without it for a new preview.");
     }
+    const unkeyed = op.method === "POST" && !op.keyed;
     try {
-      return await maskedResult(await act(`fog-mcp-${token}`, entry.kept));
+      return result(await act(unkeyed ? false : `fog-mcp-${confirmToken}`, entry.kept), { reveal: op.secret });
     } catch (e) {
-      const unknown = !(e instanceof FogError) || e.status >= 500 || e.code === "idempotency.in_progress";
-      if (!unknown) throw e;
-      if (!retrySafe(entry.kept)) {
-        throw new Error(`${e.message} The outcome is unknown: FOG may or may not have acted. Check the current state; a new preview is needed to try again.`);
+      if (!outcomeUnknown(e)) throw e;
+      if (unkeyed || !retrySafe(entry.kept)) {
+        throw new Error(`${describe(e, url)} The outcome is unknown: FOG may or may not have acted. Check the current state; a new preview is needed to try again.`);
       }
-      confirm.restore(token, entry);
-      throw new Error(`${e.message} The outcome is unknown: FOG may or may not have acted. Check, or retry with the same confirm_token, which repeats the same request.`);
+      confirm.restore(confirmToken, entry);
+      throw new Error(`${describe(e, url)} The outcome is unknown: FOG may or may not have acted. Check, or retry with the same confirm_token, which repeats the same request.`);
     }
   };
 
+  /** What a confirmed call sends, for the preview. */
+  const request = (op, id, body, etag) => ({
+    method: op.method,
+    path: `/api/v2${id === undefined ? op.path : op.path.replace("{id}", id)}`,
+    ...(body === undefined ? {} : { body }),
+    ...(etag ? { if_match: etag } : {}),
+  });
+
+  /** Adds what a preview without an ETag cannot promise. */
+  const guard = (shown, etag, name) => {
+    shown.guarded = Boolean(etag);
+    if (!etag) {
+      shown.warning = `FOG sent no ETag for this record of ${name}, so the call is not tied to this preview: it also applies to a change made after it.`;
+    }
+    return shown;
+  };
+
   // Every tool answers with the configuration error until it is fixed,
-  // so the client shows the cause instead of a startup crash.
-  const tool = (name, def, handler) => server.registerTool(name, def, async (args) => {
+  // so the client shows the cause instead of a startup crash. Every tool
+  // needs FOG's document, so a server without /api/v2 gets one message.
+  const tool = (name, def, handler) => server.registerTool(name, def, async (args, { signal } = {}) => {
     if (configErrors.length) return failure(`fog-mcp is not configured. ${configErrors.join(" ")}`);
+    const options = { signal };
     try {
-      return await handler(args || {});
+      await catalog.load(options);
     } catch (e) {
-      return failure(e.message);
+      return failure(e instanceof FogError ? `Cannot read FOG's OpenAPI document, so no data is returned. ${describe(e, url)}` : e.message);
+    }
+    try {
+      return await handler(args || {}, options);
+    } catch (e) {
+      return failure(describe(e, url));
     }
   });
 
@@ -150,37 +175,35 @@ export function registerTools(server, { client, confirm, configErrors }) {
     description: "The FOG server's version and paging limits. Use it to check the connection.",
     inputSchema: {},
     annotations: READ,
-  }, async () => {
-    const info = await client.request("GET", "/system/info");
-    return maskedResult({ url: client.apiBase, version: info.version, paging: info.paging && { maxRows: info.paging.maxRows } });
+  }, async (_args, options) => {
+    const { data } = await fog.request("GET", "/server-information", options);
+    return result({ url: `${url}/api/v2`, ...data, paging: { maxRows: catalog.maxLimit } });
   });
 
   tool("fog_find_host", {
     title: "Find a host",
     description:
       "Find hosts by MAC address, IPv4 address, or name. A MAC (aa:bb:cc:dd:ee:ff) matches any of a host's MACs; " +
-      "an IPv4 address matches the host's recorded IP; anything else is a name search. Returns short rows; " +
+      "an IPv4 address matches the host's recorded IP; anything else matches a part of the name. Returns short rows; " +
       "use fog_host_summary for one host's details.",
     inputSchema: {
       query: z.string().min(1).describe("A MAC address, an IPv4 address, or part of a host name"),
       limit: z.number().int().min(1).max(200).optional().describe("Most rows to return (default 20)"),
     },
     annotations: READ,
-  }, async ({ query, limit = 20 }) => {
+  }, async ({ query, limit = 20 }, options) => {
     const q = query.trim();
     let rows;
     if (MAC.test(q)) {
       const mac = q.toLowerCase().replace(/-/g, ":");
-      const macs = await page(client, "macaddressassociation", { filter: { mac }, limit });
-      const ids = [...new Set(macs.rows.map((m) => m.hostID))];
-      rows = ids.length ? (await page(client, "host", { filter: { id: ids }, limit })).rows : [];
-    } else if (IPV4.test(q)) {
-      rows = (await page(client, "host", { filter: { ip: q }, limit })).rows;
+      const macs = await page("/mac-address-associations", { filter: { mac }, limit }, options);
+      const ids = [...new Set(macs.data.map((m) => m.hostId).filter(Boolean))];
+      rows = await Promise.all(ids.map(async (id) => (await fog.resource("/hosts").get(id, options)).data));
     } else {
-      const res = await client.request("GET", `/host/search/${encodeURIComponent(q)}`, { query: { start: 0, length: limit } });
-      rows = res.data || [];
+      const filter = IPV4.test(q) ? { ip: q } : { name: { like: `*${q}*` } };
+      rows = (await page("/hosts", { filter, limit }, options)).data;
     }
-    return maskedResult({ matched: rows.length, hosts: pick(rows, HOST_ROW) });
+    return result({ matched: rows.length, hosts: pick(rows, HOST_ROW) });
   });
 
   tool("fog_host_summary", {
@@ -188,29 +211,65 @@ export function registerTools(server, { client, confirm, configErrors }) {
     description: "One host with its image, groups, snapins, printers, MACs, inventory and current task.",
     inputSchema: { id: z.number().int().positive().describe("Host id (from fog_find_host)") },
     annotations: READ,
-  }, async ({ id }) => maskedResult(await client.request("GET", `/host/${id}`, { query: { expand: "image,snapins,groups,printers" } })));
+  }, async ({ id }, options) => {
+    const { data: host } = await fog.resource("/hosts").get(id, options);
+    // A token that may not read one of these still gets the host.
+    const first = (resource, filter) => page(resource, { filter: { hostId: id, ...filter }, limit: 1 }, options)
+      .then((p) => p.data[0] ?? null, (e) => {
+        if (e instanceof FogPermissionError) return { error: e.code };
+        throw e;
+      });
+    const [image, groups, snapins, printers, inventory, task] = await Promise.all([
+      named("/images", host.imageId ? [host.imageId] : [], options),
+      named("/groups", host.groupIds || [], options),
+      named("/snapins", host.snapinIds || [], options),
+      named("/printers", host.printerIds || [], options),
+      first("/inventories"),
+      first("/tasks", ACTIVE),
+    ]);
+    return result({ ...host, image: image[0] ?? null, groups, snapins, printers, inventory, task });
+  });
 
   tool("fog_list_images", {
     title: "List images",
     description: "Images defined in FOG, with size, OS, and whether each is enabled and replicated.",
     inputSchema: {
       limit: z.number().int().min(1).max(500).optional().describe("Most rows to return (default 100)"),
-      start: z.number().int().min(0).optional().describe("next_start from the previous page"),
+      cursor: z.string().optional().describe("next_cursor from the previous page"),
     },
     annotations: READ,
-  }, async ({ limit = 100, start = 0 }) => {
-    const res = await page(client, "image", { limit, start });
-    return maskedResult({ images: pick(res.rows, IMAGE_ROW), next_start: res.next_start });
+  }, async ({ limit = 100, cursor }, options) => {
+    const { data, total, nextCursor } = await page("/images", { limit, cursor }, options);
+    return result({ images: pick(data, IMAGE_ROW), total, next_cursor: nextCursor });
   });
 
   tool("fog_storage_status", {
     title: "Storage status",
-    description: "Storage nodes and their groups: master node, enabled state, client slots and current load.",
+    description:
+      "Storage nodes and their groups: master node, enabled state, client slots (maxClients) and the queued and " +
+      "running tasks that name the node (activeTasks).",
     inputSchema: {},
     annotations: READ,
-  }, async () => {
-    const nodes = await page(client, "storagenode", { limit: 500 });
-    return maskedResult({ nodes: pick(nodes.rows, NODE_ROW), more: nodes.next_start !== null });
+  }, async (_args, options) => {
+    // The group name and the task count are extras: a token that may not
+    // read them still gets the nodes.
+    const extra = (read) => read.catch((e) => {
+      if (e instanceof FogPermissionError) return null;
+      throw e;
+    });
+    const [nodes, groups, tasks] = await Promise.all([
+      page("/storage-nodes", { limit: 500 }, options),
+      extra(page("/storage-groups", { fields: ["name"], limit: 500 }, options)),
+      extra(page("/tasks", { filter: ACTIVE, fields: ["storageNodeId"], limit: 500 }, options)),
+    ]);
+    const names = new Map(groups?.data.map((g) => [g.id, g.name]));
+    const rows = nodes.data.map((node) => ({
+      ...node,
+      storageGroupName: names.get(node.storageGroupId),
+      // More active tasks than one page holds: no count is better than a wrong one.
+      ...(tasks && !tasks.nextCursor ? { activeTasks: tasks.data.filter((t) => t.storageNodeId === node.id).length } : {}),
+    }));
+    return result({ nodes: pick(rows, NODE_ROW), more: nodes.nextCursor !== null });
   });
 
   tool("fog_task_types", {
@@ -218,9 +277,9 @@ export function registerTools(server, { client, confirm, configErrors }) {
     description: "Task types FOG can queue (Deploy, Capture, Wake-Up, Hardware Inventory, ...), with ids, for fog_start_task.",
     inputSchema: {},
     annotations: READ,
-  }, async () => {
-    const res = await page(client, "tasktype", { limit: 200, fields: ["name", "description", "access", "isAdvanced"] });
-    return maskedResult({ taskTypes: res.rows });
+  }, async (_args, options) => {
+    const types = await page("/task-types", { fields: ["name", "description", "access", "isAdvanced"], limit: 500 }, options);
+    return result({ taskTypes: types.data });
   });
 
   tool("fog_active_tasks", {
@@ -228,14 +287,18 @@ export function registerTools(server, { client, confirm, configErrors }) {
     description: "Tasks that are queued or running, and active multicast sessions.",
     inputSchema: {},
     annotations: READ,
-  }, async () => {
-    // The type name is only a label here; a token without task.view on
-    // tasktype still gets the tasks, with typeID alone.
-    const types = await taskTypeNames().catch(() => new Map());
-    const tasks = await client.request("GET", "/task/current", { query: { start: 0, length: 500 } });
-    const sessions = await client.request("GET", "/multicastsession/current", { query: { start: 0, length: 200 } });
-    const rows = (tasks.data || []).map((t) => ({ ...t, type: types.get(t.typeID) }));
-    return maskedResult({ tasks: pick(rows, TASK_ROW), multicastSessions: pick(sessions.data || [], SESSION_ROW) });
+  }, async (_args, options) => {
+    const [types, tasks, sessions] = await Promise.all([
+      taskTypeNames(options),
+      page("/tasks", { filter: ACTIVE, limit: 500 }, options),
+      page("/multicast-sessions", { filter: ACTIVE, limit: 200 }, options),
+    ]);
+    const rows = tasks.data.map((t) => ({ ...t, type: types.get(t.typeId) }));
+    return result({
+      tasks: pick(rows, TASK_ROW),
+      multicastSessions: pick(sessions.data, SESSION_ROW),
+      more: tasks.nextCursor !== null || sessions.nextCursor !== null,
+    });
   });
 
   tool("fog_start_task", {
@@ -246,7 +309,7 @@ export function registerTools(server, { client, confirm, configErrors }) {
       "confirm_token and changes nothing; the second, with the token, queues the task. FOG checks the token " +
       "owner's host.task or group.task permission and the tasktype permission.",
     inputSchema: {
-      target: z.enum(TASK_TARGETS).describe("host or group"),
+      target: z.string().describe("hosts or groups"),
       id: z.number().int().positive().describe("Host or group id"),
       task_type: z.union([z.number().int().positive(), z.string().min(1)])
         .describe("Task type id, or its exact name (see fog_task_types). A name needs the task.view permission to resolve."),
@@ -256,7 +319,7 @@ export function registerTools(server, { client, confirm, configErrors }) {
         deploySnapins: z.union([z.boolean(), z.number().int()]).optional()
           .describe("Deploy only: true for all snapins, a snapin id for one, false for none"),
         debug: z.boolean().optional(),
-        imageID: z.number().int().positive().optional().describe("Group only: the image to deploy"),
+        imageId: z.number().int().positive().optional().describe("Group only: the image to deploy"),
         conflicts: z.enum(["replace", "exclude"]).optional()
           .describe("Group only: replace cancels members' queued tasks; exclude skips those members"),
         splitByStorageGroup: z.boolean().optional().describe("Group Multi-Cast only"),
@@ -264,64 +327,69 @@ export function registerTools(server, { client, confirm, configErrors }) {
       confirm_token: confirmArg,
     },
     annotations: DESTROY,
-  }, async ({ target, id, task_type: given, options = {}, confirm_token }) => {
+  }, async ({ target, id, task_type: given, options: taskOptions = {}, confirm_token }, options) => {
+    const resource = await catalog.resource(target, options);
+    const op = catalog.action(resource, /^tasks$/, "start a task");
     // A model often sends an id as a string ("12"); read it as the id.
     const task_type = typeof given === "string" && /^\d+$/.test(given.trim()) ? Number(given) : given;
     let types = null;
     try {
-      types = await taskTypeNames();
+      types = await taskTypeNames(options);
     } catch (e) {
       // A numeric id does not need the names; FOG checks the id itself.
       if (typeof task_type !== "number") {
-        throw new Error(`Resolving the task type name "${task_type}" failed (${e.message}). Pass the numeric task type id instead.`);
+        throw new Error(`Resolving the task type name "${task_type}" failed (${describe(e, url)}). Pass the numeric task type id instead.`);
       }
     }
-    let typeID = typeof task_type === "number" ? task_type : null;
-    if (typeID === null) {
+    let typeId = typeof task_type === "number" ? task_type : null;
+    if (typeId === null) {
       const want = task_type.trim().toLowerCase();
-      for (const [tid, name] of types) if (String(name).toLowerCase() === want) typeID = tid;
-      if (typeID === null) throw new Error(`No task type is named "${task_type}". Call fog_task_types.`);
+      for (const [tid, name] of types) if (String(name).toLowerCase() === want) typeId = tid;
+      if (typeId === null) throw new Error(`No task type is named "${task_type}". Call fog_task_types.`);
     }
-    if (types && !types.has(typeID)) throw new Error(`No task type has id ${typeID}. Call fog_task_types.`);
-    const label = types ? `"${types.get(typeID)}" (task type ${typeID})` : `task type ${typeID}`;
+    if (types && !types.has(typeId)) throw new Error(`No task type has id ${typeId}. Call fog_task_types.`);
+    const label = types ? `"${types.get(typeId)}" (task type ${typeId})` : `task type ${typeId}`;
+    const body = sortedKeys({ taskTypeId: typeId, ...taskOptions });
 
-    return confirmed({ tool: "start_task", target, id, typeID, options }, confirm_token, async () => {
-      const rec = await client.request("GET", `/${target}/${id}`);
+    return confirmed({ tool: "start_task", target: resource.name, id, body }, confirm_token, op, async () => {
+      const { data: rec } = await fog.resource(resource.path).get(id, options);
       return {
-        action: `Queue ${label} on ${target} ${id} "${rec.name}"`,
-        target: target === "host"
-          ? { id: rec.id, name: rec.name, image: rec.imagename ?? null, primac: rec.primac ?? null }
-          : { id: rec.id, name: rec.name, hostcount: rec.hostcount ?? null },
-        options,
+        action: `Queue ${label} on ${resource.name} ${id} "${rec.name}"`,
+        target: rec.hostIds
+          ? { id: rec.id, name: rec.name, hostCount: rec.hostIds.length }
+          : { id: rec.id, name: rec.name, imageId: rec.imageId ?? null, macs: rec.macs },
+        request: request(op, id, body),
       };
     }, async (idempotencyKey) => {
-      const result = await client.request("POST", `/${target}/${id}/task`, {
-        body: sortedKeys({ taskTypeID: typeID, ...options }),
-        headers: { "Idempotency-Key": idempotencyKey },
-      });
-      return { queued: true, result };
+      const { data, status } = await fog.request(op.method, op.path.replace("{id}", id), { ...options, body, idempotencyKey });
+      // A 200 made no new task: FOG kept one that was queued already.
+      return { queued: status === 201, ...(status === 201 ? {} : { note: "FOG made no new task: one was queued already, or none was needed." }), result: data };
     });
   });
 
   tool("fog_cancel_task", {
     title: "Cancel a task",
     description:
-      "Cancel the queued or running task of a host, a group, a task, a multicast session, a scheduled task, " +
-      "or a snapin job/task. Two calls: the first returns a preview and a confirm_token; the second cancels.",
+      "Cancel the queued or running task of a host, a group, a task, a multicast session, a snapin job, a snapin task " +
+      "or a queued file deletion. Two calls: the first returns a preview and a confirm_token; the second cancels.",
     inputSchema: {
-      target: z.enum(CANCEL_TARGETS),
+      target: z.string().describe("hosts, groups, tasks, multicast-sessions, snapin-jobs, snapin-tasks, or any resource with a cancel action"),
       id: z.number().int().positive(),
       confirm_token: confirmArg,
     },
     annotations: DESTROY,
-  }, async ({ target, id, confirm_token }) => {
-    await client.operation(target, "DELETE", "/{r}/{id}/cancel");
-    return confirmed({ tool: "cancel_task", target, id }, confirm_token, async () => {
-      const rec = await client.request("GET", `/${target}/${id}`);
-      return { action: `Cancel the active task of ${target} ${id} "${rec.name ?? ""}"` };
-    }, async () => {
-      await client.request("DELETE", `/${target}/${id}/cancel`);
-      return { canceled: true, target, id };
+  }, async ({ target, id, confirm_token }, options) => {
+    const resource = await catalog.resource(target, options);
+    const op = catalog.action(resource, /^actions\/cancel(-|$)/, "cancel");
+    return confirmed({ tool: "cancel_task", target: resource.name, id }, confirm_token, op, async () => {
+      const { data: rec } = await fog.resource(resource.path).get(id, options);
+      return {
+        action: `Cancel on ${resource.name} ${id} "${rec.name ?? ""}"`,
+        request: request(op, id),
+      };
+    }, async (idempotencyKey) => {
+      await fog.request(op.method, op.path.replace("{id}", id), { ...options, idempotencyKey });
+      return { canceled: true, target: resource.name, id };
     }, () => false);
   });
 
@@ -330,98 +398,131 @@ export function registerTools(server, { client, confirm, configErrors }) {
   tool("fog_resources", {
     title: "FOG resources",
     description:
-      "Without arguments: every resource FOG's API routes, plugins included. With a resource: its operations " +
-      "and the FOG permission each needs. Use it to find the name for fog_list, fog_get and the other generic tools.",
+      "Without arguments: every resource FOG's API routes, plugins included (ext/...). With a resource: its operations, " +
+      "the FOG permission each needs, its fields, and the fields a list can filter and sort by. Use it to find the names " +
+      "for fog_list, fog_get and the other generic tools.",
     inputSchema: { resource: z.string().optional() },
     annotations: READ,
-  }, async ({ resource }) => {
-    if (!resource) return maskedResult({ resources: [...(await client.catalog()).keys()].sort() });
-    const ops = await client.operations(resource);
-    return maskedResult({ resource, operations: ops.map((o) => `${o.method} ${o.path}${o.permission ? ` [${o.permission}]` : ""} ${o.summary}`) });
+  }, async ({ resource: given }, options) => {
+    if (!given) return result({ resources: catalog.names() });
+    const resource = await catalog.resource(given, options);
+    const filters = {};
+    for (const [field, { type, operators }] of catalog.filters(resource)) filters[field] = [type, ...operators].join(", ");
+    const text = {
+      resource: resource.name,
+      operations: resource.operations.map((o) =>
+        [`${o.method} ${o.path}`, o.permission && `[${o.permission}]`, o.summary, o.description, o.secret && "The answer holds a secret."]
+          .filter(Boolean).join(" ")),
+      fields: catalog.fields(resource),
+      filters,
+      sorts: catalog.sorts(resource),
+    };
+    // These are names and types, not values: nothing to mask.
+    return result(text, { reveal: true });
   });
 
-  const filterArg = z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.union([z.string(), z.number()]))]))
-    .optional()
-    .describe(
-      'Field = value pairs, ANDed: {"name":"lab-01","imageID":[3,4]}. An array, or a comma inside a value, ' +
-      "matches any of the parts. * in a value is a wildcard. true and false match the flag values 1 and 0."
-    );
+  /** A 422 names the field FOG refused; this adds the names a write takes, for describe(). */
+  const withFields = async (resource, call) => {
+    try {
+      return await call;
+    } catch (e) {
+      if (e instanceof FogValidationError) {
+        const names = Object.entries(catalog.fields(resource)).filter(([, note]) => !note.includes("read-only")).map(([name]) => name);
+        e.hint = `A write to ${resource.name} takes: ${names.join(", ")}.`;
+      }
+      throw e;
+    }
+  };
+
+  const scalar = z.union([z.string(), z.number(), z.boolean()]);
+  const filterArg = z.record(z.string(), z.union([scalar, z.record(z.string(), scalar)])).optional().describe(
+    'Tests that must all match. A value is an equal test: {"imageId":3}. An operator is {"name":{"like":"lab*"}}: ' +
+    "gt, gte, lt, lte, ne, or like, where * matches any text. fog_resources names the filters of a resource."
+  );
 
   tool("fog_list", {
     title: "List a resource",
     description: "One page of any resource's rows, with optional filter, sort and field list.",
     inputSchema: {
-      resource: z.string().describe("A name from fog_resources, e.g. host, image, snapin"),
+      resource: resourceArg,
       filter: filterArg,
       sort: z.string().optional().describe("Fields joined by commas; - before a field sorts descending"),
-      fields: z.array(z.string()).optional().describe("Keep only these stored fields"),
+      fields: z.array(z.string()).optional().describe("Keep only these fields; the id is always there"),
       limit: z.number().int().min(1).max(500).optional().describe("Rows per page (default 50)"),
-      start: z.number().int().min(0).optional().describe("next_start from the previous page"),
+      cursor: z.string().optional().describe("next_cursor from the previous page, with the same filter and sort"),
     },
     annotations: READ,
-  }, async ({ resource, ...rest }) => {
-    await client.operation(resource, "GET", "/{r}");
-    return maskedResult(await page(client, resource, rest));
+  }, async ({ resource: given, filter, sort, fields, limit = 50, cursor }, options) => {
+    const resource = await catalog.resource(given, options);
+    catalog.operation(resource, "list");
+    const query = { filter, sort: sort?.split(",").map((s) => s.trim()), fields, limit, cursor };
+    const { data, total, nextCursor } = await page(resource.path, query, options);
+    return result({ rows: data, total, next_cursor: nextCursor });
   });
 
   tool("fog_get", {
     title: "Get a record",
     description: "One record of any resource by id.",
-    inputSchema: {
-      resource: z.string(),
-      id: z.number().int().positive(),
-      expand: z.string().optional().describe("Host only: image, snapins, printers, groups, modules, or all"),
-    },
+    inputSchema: { resource: resourceArg, id: z.number().int().positive() },
     annotations: READ,
-  }, async ({ resource, id, expand }) => {
-    await client.operation(resource, "GET", "/{r}/{id}");
-    return maskedResult(await client.request("GET", `/${resource}/${id}`, { query: { expand } }));
+  }, async ({ resource: given, id }, options) => {
+    const resource = await catalog.resource(given, options);
+    catalog.operation(resource, "get");
+    return result((await fog.resource(resource.path).get(id, options)).data);
   });
 
   tool("fog_search", {
     title: "Search a resource",
-    description: "Search any resource by a term, the same search the FOG web UI runs.",
+    description: "Find the rows of any resource whose name, or another text field, holds a term.",
     inputSchema: {
-      resource: z.string(),
+      resource: resourceArg,
       term: z.string().min(1),
+      field: z.string().optional().describe("The text field to search (default name)"),
       limit: z.number().int().min(1).max(500).optional().describe("Most rows to return (default 50)"),
     },
     annotations: READ,
-  }, async ({ resource, term, limit = 50 }) => {
-    await client.operation(resource, "GET", "/{r}/search/{item}");
-    const res = await client.request("GET", `/${resource}/search/${encodeURIComponent(term)}`, { query: { start: 0, length: limit } });
-    return maskedResult({ rows: res.data || [] });
+  }, async ({ resource: given, term, field = "name", limit = 50 }, options) => {
+    const resource = await catalog.resource(given, options);
+    catalog.operation(resource, "list");
+    const text = [...catalog.filters(resource)].filter(([, f]) => f.operators.includes("like")).map(([name]) => name);
+    if (!text.includes(field)) {
+      throw new Error(`${resource.name} has no text field "${field}" to search. Give one of these as field: ${text.join(", ")}.`);
+    }
+    const { data, total } = await page(resource.path, { filter: { [field]: { like: `*${term}*` } }, limit }, options);
+    return result({ rows: data, total });
   });
 
   tool("fog_count", {
     title: "Count a resource",
     description: "How many rows of a resource match a filter.",
-    inputSchema: { resource: z.string(), filter: filterArg },
+    inputSchema: { resource: resourceArg, filter: filterArg },
     annotations: READ,
-  }, async ({ resource, filter }) => {
-    await client.operation(resource, "GET", "/{r}/count");
-    const query = filter && Object.keys(filter).length ? { filter: encodeFilter(filter) } : {};
-    return maskedResult(await client.request("GET", `/${resource}/count`, { query }));
+  }, async ({ resource: given, filter }, options) => {
+    const resource = await catalog.resource(given, options);
+    catalog.operation(resource, "list");
+    return result({ total: (await page(resource.path, { filter, limit: 1 }, options)).total });
   });
 
   tool("fog_create", {
     title: "Create a record",
     // Confirmed like a task: a generic create reaches every resource FOG
-    // routes, and some of them start work on machines (a task, a scheduled
-    // deploy, a multicast session, a file delete queue entry). A list of
-    // such resources would miss the next one a plugin adds.
+    // routes, and some of them start work on machines (a scheduled deploy,
+    // a multicast session, a file deletion). A list of such resources would
+    // miss the next one a plugin adds.
     description:
       "Create a record of any resource. Two calls: the first returns a preview and a confirm_token and " +
-      "changes nothing; the second creates. Some resources start work on machines (task, scheduledtask, " +
-      "multicastsession): prefer fog_start_task to queue a task.",
-    inputSchema: { resource: z.string(), fields: z.record(z.string(), z.unknown()), confirm_token: confirmArg },
+      "changes nothing; the second creates. Some resources start work on machines (scheduled-tasks, " +
+      "multicast-sessions, file-deletions): prefer fog_start_task to queue a task.",
+    inputSchema: { resource: resourceArg, fields: z.record(z.string(), z.unknown()), confirm_token: confirmArg },
     annotations: DESTROY,
-  }, async ({ resource, fields, confirm_token }) => {
-    await client.operation(resource, "POST", "/{r}");
-    return confirmed({ tool: "create", resource, fields }, confirm_token,
-      async () => ({ action: `Create a ${resource}`, fields }),
+  }, async ({ resource: given, fields, confirm_token }, options) => {
+    const resource = await catalog.resource(given, options);
+    const op = catalog.operation(resource, "create");
+    const body = sortedKeys(fields);
+    return confirmed({ tool: "create", resource: resource.name, fields }, confirm_token, op,
+      async () => ({ action: `Create a record of ${resource.name}`, request: request(op, undefined, body) }),
       async (idempotencyKey) => ({
-        created: await client.request("POST", `/${resource}`, { body: sortedKeys(fields), headers: { "Idempotency-Key": idempotencyKey } }),
+        created: (await withFields(resource, fog.resource(resource.path).create(body, { ...options, idempotencyKey }))).data,
       }));
   });
 
@@ -433,47 +534,55 @@ export function registerTools(server, { client, confirm, configErrors }) {
       "Change named fields of one record (PATCH); fields you leave out keep their values. Two calls: the first " +
       "returns each field's current and new value and a confirm_token; the second updates.",
     inputSchema: {
-      resource: z.string(),
+      resource: resourceArg,
       id: z.number().int().positive(),
       fields: z.record(z.string(), z.unknown()),
       confirm_token: confirmArg,
     },
     annotations: DESTROY,
-  }, async ({ resource, id, fields, confirm_token }) => {
-    await client.operation(resource, "PATCH", "/{r}/{id}");
-    return confirmed({ tool: "update", resource, id, fields }, confirm_token, async (keep) => {
-      // identity: a web server that gzips the answer weakens the ETag to
-      // W/"..." (nginx does), and FOG's If-Match compares strongly, so a
-      // weak tag never matches. Uncompressed, the tag stays strong.
-      const { data: rec, etag } = await client.requestWithEtag("GET", `/${resource}/${id}`, { headers: { "Accept-Encoding": "identity" } });
+  }, async ({ resource: given, id, fields, confirm_token }, options) => {
+    const resource = await catalog.resource(given, options);
+    const op = catalog.operation(resource, "patch");
+    return confirmed({ tool: "update", resource: resource.name, id, fields }, confirm_token, op, async (keep) => {
+      const { data: rec, etag } = await fog.resource(resource.path).get(id, options);
       // The PATCH applies only to the record the preview showed. A change
       // by someone else since, or a retry after a PATCH that landed, gets
       // FOG's 412 instead of a silent overwrite.
       keep(etag);
-      const changes = Object.fromEntries(Object.keys(fields).map((k) => [k, { from: rec[k] ?? null, to: fields[k] }]));
-      const shown = { action: `Update ${resource} ${id} "${rec.name ?? ""}"`, changes, guarded: Boolean(etag) };
-      if (!etag) {
-        shown.warning = `FOG sent no ETag for this ${resource}, so the update is not tied to this preview: a change made after it would be overwritten.`;
-      }
-      return shown;
-    }, async (_key, etag) => ({
-      updated: await client.request("PATCH", `/${resource}/${id}`, { body: fields, headers: etag ? { "If-Match": etag } : {} }),
-    }), (etag) => Boolean(etag));
+      const changes = Object.fromEntries(Object.keys(fields).map((k) =>
+        [k, { from: k in rec ? rec[k] : "(FOG does not return this field)", to: fields[k] }]));
+      return guard({
+        action: `Update ${resource.name} ${id} "${rec.name ?? ""}"`,
+        changes,
+        request: request(op, id, fields, etag),
+      }, etag, resource.name);
+    }, async (_key, etag) => {
+      // Without If-Match a resent PATCH could overwrite a change made in
+      // between, so the SDK must not repeat it either.
+      const guarded = etag ? { ifMatch: etag } : { maxRetries: 0 };
+      const { data } = await withFields(resource, fog.resource(resource.path).patch(id, fields, { ...options, ...guarded }));
+      return { updated: data };
+    }, (etag) => Boolean(etag));
   });
 
   tool("fog_delete", {
     title: "Delete a record",
     description: "Delete one record of any resource. Two calls: the first returns the record and a confirm_token; the second deletes.",
-    inputSchema: { resource: z.string(), id: z.number().int().positive(), confirm_token: confirmArg },
+    inputSchema: { resource: resourceArg, id: z.number().int().positive(), confirm_token: confirmArg },
     annotations: DESTROY,
-  }, async ({ resource, id, confirm_token }) => {
-    await client.operation(resource, "DELETE", "/{r}/{id}");
-    return confirmed({ tool: "delete", resource, id }, confirm_token, async () => ({
-      action: `Delete ${resource} ${id}`,
-      record: await client.request("GET", `/${resource}/${id}`),
-    }), async () => {
-      await client.request("DELETE", `/${resource}/${id}`);
-      return { deleted: true, resource, id };
+  }, async ({ resource: given, id, confirm_token }, options) => {
+    const resource = await catalog.resource(given, options);
+    const op = catalog.operation(resource, "delete");
+    return confirmed({ tool: "delete", resource: resource.name, id }, confirm_token, op, async (keep) => {
+      // A few resources can be deleted and not read, so there is no record to show.
+      const readable = resource.operations.some((o) => o.kind === "get");
+      const { data: record, etag } = readable ? await fog.resource(resource.path).get(id, options) : {};
+      keep(etag);
+      return guard({ action: `Delete ${resource.name} ${id}`, record, request: request(op, id, undefined, etag) }, etag, resource.name);
+    }, async (_key, etag) => {
+      const { data, status } = await fog.resource(resource.path).delete(id, { ...options, ifMatch: etag });
+      // A 202 means FOG removes the files later and keeps the row until then.
+      return status === 202 ? { deleted: false, accepted: true, record: data } : { deleted: true, resource: resource.name, id };
     });
   });
 }

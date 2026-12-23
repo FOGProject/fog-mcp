@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "headers": {
+    "etag": "\"ed8569804b9129c0763137e634bd2d6c\"",
+    "fog-request-id": "bcbec68edda992e753ac80caf0c36f00"
+  },
+  "body": {
+    "id": 1,
+    "name": "win11"
+  }
+}

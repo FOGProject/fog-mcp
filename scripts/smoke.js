@@ -28,17 +28,17 @@ const found = await step("fog_find_host", { query: hostQuery, limit: 3 });
 const host = found && found.hosts[0];
 if (host) {
   await step("fog_host_summary", { id: host.id });
-  if (host.primac) await step("fog_find_host", { query: host.primac });
-  await step("fog_start_task", { target: "host", id: host.id, task_type: "Hardware Inventory" });
+  if (host.macs?.length) await step("fog_find_host", { query: host.macs[0] });
+  await step("fog_start_task", { target: "hosts", id: host.id, task_type: "Hardware Inventory" });
 }
 await step("fog_list_images", { limit: 3 });
 await step("fog_storage_status");
 await step("fog_task_types");
 await step("fog_active_tasks");
 await step("fog_resources");
-await step("fog_list", { resource: "image", limit: 2, sort: "-id", fields: ["name"] });
-await step("fog_count", { resource: "host" });
-await step("fog_search", { resource: "image", term: "win", limit: 2 });
+await step("fog_list", { resource: "images", limit: 2, sort: "-id", fields: ["name"] });
+await step("fog_count", { resource: "hosts" });
+await step("fog_search", { resource: "images", term: "win", limit: 2 });
 await client.close();
 console.log(failed ? `${failed} step(s) failed` : "all steps passed");
 process.exit(failed ? 1 : 0);

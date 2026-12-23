@@ -1,0 +1,15 @@
+{
+  "status": 412,
+  "headers": {
+    "etag": "\"aa391f01c1445e1bf7f01a206000d709\"",
+    "fog-request-id": "fc90c6daf511c4240d7b7e2889c3e16b"
+  },
+  "body": {
+    "type": "https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#request.precondition_failed",
+    "title": "The object changed since you read it",
+    "status": 412,
+    "detail": "The object changed since you read it. Read it again and retry the change.",
+    "instance": "urn:fog:request:fc90c6daf511c4240d7b7e2889c3e16b",
+    "code": "request.precondition_failed"
+  }
+}

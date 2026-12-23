@@ -1,0 +1,28 @@
+{
+  "status": 200,
+  "headers": {
+    "etag": "\"c4260bbb45c74a1e5f4f5b682669baf8\"",
+    "fog-request-id": "73a47019be5323daa39d50398dcda4b3"
+  },
+  "body": {
+    "id": 3,
+    "name": "lab",
+    "description": "",
+    "order": 0,
+    "expectedHosts": 0,
+    "createdBy": "fog",
+    "createdTime": "2026-12-23T03:20:37Z",
+    "building": 0,
+    "kernel": "",
+    "kernelArgs": "",
+    "kernelDevice": "",
+    "init": "",
+    "autoSpeedSplit": false,
+    "hostIds": [
+      4
+    ],
+    "snapinIds": [],
+    "printerIds": [],
+    "moduleIds": []
+  }
+}

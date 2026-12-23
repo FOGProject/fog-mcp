@@ -1,0 +1,58 @@
+{
+  "status": 200,
+  "headers": {
+    "fog-request-id": "e14465e4ccd6bb4e2793bb502fd69d60"
+  },
+  "body": {
+    "data": [
+      {
+        "id": 6,
+        "name": "- lab-pc-01 2026-12-23 03:20:38",
+        "checkInTime": null,
+        "hostId": 4,
+        "stateId": 1,
+        "createdTime": "2026-12-23T03:20:38Z",
+        "createdBy": "API",
+        "isForced": false,
+        "scheduledStartTime": null,
+        "typeId": 10,
+        "pct": 0,
+        "bpm": "",
+        "timeElapsed": "",
+        "timeRemaining": "",
+        "dataCopied": "",
+        "percent": "",
+        "dataTotal": "",
+        "storageGroupId": null,
+        "storageNodeId": null,
+        "nfsLastMemberId": null,
+        "shutdown": false,
+        "passReset": "",
+        "isDebug": 0,
+        "imageId": 1,
+        "wol": false,
+        "bypassBitlocker": false,
+        "diskSelect": false,
+        "stateChangedTime": "2026-12-23T03:20:38Z",
+        "mac": "",
+        "multicastSessionId": null,
+        "linkMbps": null,
+        "firmwareFirst": false,
+        "bootIp": "",
+        "bootTime": 0,
+        "secretsServed": false
+      }
+    ],
+    "page": {
+      "limit": 500,
+      "returned": 1,
+      "total": 1,
+      "nextCursor": null,
+      "prevCursor": null
+    },
+    "links": {
+      "next": null,
+      "prev": null
+    }
+  }
+}

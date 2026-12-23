@@ -1,0 +1,81 @@
+{
+  "status": 200,
+  "headers": {
+    "fog-request-id": "e95f62d08b5e8e3937eb14a20979e807"
+  },
+  "body": {
+    "data": [
+      {
+        "id": 4,
+        "name": "lab-pc-01",
+        "description": "one",
+        "ip": "192.0.2.10",
+        "imageId": 1,
+        "building": 0,
+        "createdTime": "2026-12-23T03:20:37Z",
+        "deployed": null,
+        "createdBy": "fog",
+        "useAd": false,
+        "adDomain": "",
+        "adOu": "",
+        "adUser": "",
+        "printerLevel": "",
+        "kernelArgs": "",
+        "kernel": "",
+        "kernelDevice": "",
+        "init": null,
+        "pending": false,
+        "pingStatus": null,
+        "pingMethod": null,
+        "lastPing": null,
+        "lastCheckin": null,
+        "archId": null,
+        "sbState": null,
+        "sbStateTime": null,
+        "sbEnrolled": null,
+        "sbEnrollCert": null,
+        "sbEnrollVia": null,
+        "biosExit": null,
+        "efiExit": null,
+        "enforce": true,
+        "tokenLock": null,
+        "tokenLockTime": 0,
+        "agentFingerprint": "",
+        "agentNotAfter": null,
+        "agentVersion": "",
+        "agentDesiredVersion": "",
+        "agentUpdateRing": "",
+        "agentCheckin": null,
+        "agentUpdateState": "",
+        "authFailSince": null,
+        "authFailCode": "",
+        "authFailCount": 0,
+        "authFailIp": "",
+        "softwareLevel": "",
+        "hardwareModelId": null,
+        "hardwareModelManual": false,
+        "siteScopeId": null,
+        "macs": [
+          "02:00:00:00:00:01"
+        ],
+        "snapinIds": [],
+        "printerIds": [],
+        "moduleIds": [],
+        "groupIds": [
+          3
+        ]
+      }
+    ],
+    "page": {
+      "limit": 20,
+      "returned": 1,
+      "total": 1,
+      "nextCursor": null,
+      "prevCursor": null
+    },
+    "links": {
+      "next": null,
+      "prev": null
+    }
+  }
+}

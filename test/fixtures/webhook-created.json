@@ -1,0 +1,25 @@
+{
+  "status": 201,
+  "headers": {
+    "fog-request-id": "f5982fc1de61a2d10fd9c3f3dedb069a",
+    "location": "/fog/api/v2/webhooks/1",
+    "cache-control": "no-store"
+  },
+  "body": {
+    "id": 1,
+    "ownerId": 1,
+    "name": "fixture",
+    "url": "https://198.51.100.7/hook",
+    "events": [
+      "host.created"
+    ],
+    "enabled": true,
+    "paused": false,
+    "deadCount": 0,
+    "prevSecretExpires": null,
+    "createdTime": "2026-12-23T03:22:56Z",
+    "createdBy": "fog",
+    "apiVersion": "v2",
+    "secret": "example-signing-secret"
+  }
+}

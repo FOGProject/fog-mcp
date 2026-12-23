@@ -1,0 +1,129 @@
+{
+  "status": 200,
+  "headers": {
+    "fog-request-id": "37004377444cd9faab40bb01b059f781"
+  },
+  "body": {
+    "data": [
+      {
+        "id": 1,
+        "name": "Deploy"
+      },
+      {
+        "id": 2,
+        "name": "Capture"
+      },
+      {
+        "id": 3,
+        "name": "Debug"
+      },
+      {
+        "id": 4,
+        "name": "Memtest86+"
+      },
+      {
+        "id": 5,
+        "name": "Test Disk"
+      },
+      {
+        "id": 6,
+        "name": "Disk Surface Test"
+      },
+      {
+        "id": 7,
+        "name": "Recover"
+      },
+      {
+        "id": 8,
+        "name": "Multi-Cast"
+      },
+      {
+        "id": 10,
+        "name": "Hardware Inventory"
+      },
+      {
+        "id": 11,
+        "name": "Password Reset"
+      },
+      {
+        "id": 12,
+        "name": "All Snapins"
+      },
+      {
+        "id": 13,
+        "name": "Single Snapin"
+      },
+      {
+        "id": 14,
+        "name": "Wake-Up"
+      },
+      {
+        "id": 15,
+        "name": "Deploy - Debug"
+      },
+      {
+        "id": 16,
+        "name": "Capture - Debug"
+      },
+      {
+        "id": 17,
+        "name": "Deploy - No Snapins"
+      },
+      {
+        "id": 18,
+        "name": "Fast Wipe"
+      },
+      {
+        "id": 19,
+        "name": "Normal Wipe"
+      },
+      {
+        "id": 20,
+        "name": "Full Wipe"
+      },
+      {
+        "id": 25,
+        "name": "Enroll Secure Boot"
+      },
+      {
+        "id": 26,
+        "name": "Enroll Secure Boot (TEST - for"
+      },
+      {
+        "id": 27,
+        "name": "Performance Test"
+      },
+      {
+        "id": 28,
+        "name": "Disk Diagnostics"
+      },
+      {
+        "id": 29,
+        "name": "Firmware Inventory"
+      },
+      {
+        "id": 30,
+        "name": "Firmware Update"
+      },
+      {
+        "id": 31,
+        "name": "Network Discovery"
+      },
+      {
+        "id": 32,
+        "name": "Secure Boot dbx Update"
+      }
+    ],
+    "page": {
+      "limit": 500,
+      "returned": 27,
+      "total": 27,
+      "nextCursor": null,
+      "prevCursor": null
+    },
+    "links": {
+      "next": null,
+      "prev": null
+    }
+  }
+}

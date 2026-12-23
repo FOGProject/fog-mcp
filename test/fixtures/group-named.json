@@ -1,0 +1,11 @@
+{
+  "status": 200,
+  "headers": {
+    "etag": "\"c4260bbb45c74a1e5f4f5b682669baf8\"",
+    "fog-request-id": "72145c590970f56abc80aaa5729a3dc1"
+  },
+  "body": {
+    "id": 3,
+    "name": "lab"
+  }
+}
