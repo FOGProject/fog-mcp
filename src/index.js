@@ -12,11 +12,16 @@ import { registerTools } from "./tools.js";
 
 const { version } = createRequire(import.meta.url)("../package.json");
 
-// Seconds for one attempt. MCP clients give up on a tool call after a minute.
+// Seconds for one attempt of one request.
 const TIMEOUT = 30;
 
-/** Builds the server. */
-export function createServer(env = process.env) {
+// Milliseconds for a whole tool call: every request, attempt and wait of it.
+// MCP clients give up on a call after a minute, and then nobody reads an
+// answer that says the outcome is unknown.
+export const CALL_MS = 50000;
+
+/** Builds the server. The tests give a shorter callMs. */
+export function createServer(env = process.env, { callMs = CALL_MS } = {}) {
   const { errors, url, token, allowHttp } = loadConfig(env);
   let fog = null;
   if (!errors.length) {
@@ -40,6 +45,7 @@ export function createServer(env = process.env) {
     configErrors: errors,
     url,
     token,
+    callMs,
   });
   return server;
 }

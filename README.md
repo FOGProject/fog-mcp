@@ -111,6 +111,10 @@ server serves (`/api/v2/openapi`), so they hold no list of their own:
 | `fog_create`, `fog_update` | Create a record; change named fields of one (PATCH). Confirmed in two calls. |
 | `fog_delete` | Delete one record. Confirmed in two calls. |
 
+A filter value is an equal test. For a wildcard use the `like` operator:
+`{"name": {"like": "lab*"}}`. FOG has no filter that matches any value of a list:
+make one call for each value.
+
 Resources have their `/api/v2` names, for example `hosts` and `task-types`. A
 plugin's resource is `ext/<name>`, for example `ext/locations`. Most `/api/v1`
 names (`host`, `tasktype`) work too, where FOG's document links the two. For
@@ -120,8 +124,8 @@ any other name the answer lists the names that work.
 
 - **Two-call confirm.** Every tool that writes (`fog_start_task`,
   `fog_cancel_task`, `fog_create`, `fog_update`, `fog_delete`) changes nothing
-  on the first call. It returns a preview, with the request it will send, and a
-  `confirm_token`. The action runs only on a second call with that token and the
+  on the first call. It returns a preview, with the server and every field of the
+  request it will send, and a `confirm_token`. A credential in it is masked. The action runs only on a second call with that token and the
   same arguments. A token works once and expires after five minutes. This check
   runs inside the server, so it holds even in a client that does not ask before
   each tool call.
@@ -132,10 +136,10 @@ any other name the answer lists the names that work.
 - **Read tools only read.** Every other tool sends only `GET` requests.
 - **One action per confirm.** A confirmed task or create carries an
   `Idempotency-Key` made from the token. When the outcome is unknown (a
-  network failure, a 5xx, or FOG still running the first request), the token
-  stays valid. A retry with the same token sends the same key, so FOG answers
-  it with its stored result instead of making a second task. Any other 4xx
-  refusal spends the token. After an unknown outcome of a cancel, or of a create
+  network failure, a 5xx, a 429, or FOG still running the first request), the
+  token stays valid. A retry with the same token sends the same key, so FOG
+  answers it with its stored result instead of making a second task. Any other
+  4xx refusal spends the token. After an unknown outcome of a cancel, or of a create
   that takes no key, the token is spent: ask for a new preview.
 - **Updates and deletes apply to what the preview showed.** The preview reads
   the record's ETag, and the confirmed call sends it as `If-Match`. If the

@@ -73,8 +73,11 @@ test("server info, storage status and task types", async () => {
 });
 
 test("create", async () => {
+  const markup = ok(await call("fog_create", { resource: "hosts", fields: { name: "x", description: "<b>lab</b>" } })).preview;
+  assert.deepEqual(markup.request.body, { name: "x", description: "<b>lab</b>" });
   const fields = { name: `mcp-${run}`, macs: [mac], description: "one" };
   const { preview, done, confirm_token } = await confirm("fog_create", { resource: "hosts", fields });
+  assert.equal(preview.server, FOG_URL);
   assert.deepEqual(preview.request, { method: "POST", path: "/api/v2/hosts", body: fields });
   host = ok(done).created.id;
   assert.match((await call("fog_create", { resource: "hosts", fields, confirm_token })).error, /used/);
@@ -154,6 +157,8 @@ test("a missing permission is a 403 that names the scope", async () => {
 
 test("a wrong resource name, field or value", async () => {
   assert.match((await call("fog_list", { resource: "hostz" })).error, /no resource "hostz".*hosts, /);
+  assert.match((await call("fog_count", { resource: "hosts", filter: { name: "mcp-*" } })).error, /Use \{"name":\{"like":"mcp-\*"\}\}/);
+  assert.equal(ok(await call("fog_count", { resource: "hosts", filter: { name: { like: `*${run}` } } })).total, 1);
   assert.match((await call("fog_list", { resource: "hosts", fields: ["primac"] })).error, /FogValidationError: 422 validation\.unknown_field/);
   const { done } = await confirm("fog_update", { resource: "hosts", id: host, fields: { imageID: 3, id: 4 } });
   assert.match(done.error, /422.*imageID \(validation\.unknown_field\).*id \(validation\.invalid\).*A write to hosts takes: name, .*imageId/);

@@ -108,7 +108,6 @@ const read = await save("host", "GET", host);
 await save("hosts-list", "GET", "/hosts?filter[name][like]=*lab*&limit=20");
 await save("macs-list", "GET", "/mac-address-associations?filter[mac]=02:00:00:00:00:01&limit=20");
 await save("group", "GET", `/groups/${group}`);
-await save("group-named", "GET", `/groups/${group}?fields=name`);
 await save("host-updated", "PATCH", host, { description: "two" }, { "if-match": read.headers.etag });
 await save("host-412", "PATCH", host, { description: "three" }, { "if-match": read.headers.etag });
 await save("host-422", "PATCH", host, { imageID: 3, id: 999 });

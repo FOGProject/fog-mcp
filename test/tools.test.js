@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { connect, fixture, DROP, TOKEN } from "./helpers.js";
+import { DEFAULT_REQUEST_TIMEOUT_MSEC } from "@modelcontextprotocol/sdk/shared/protocol.js";
+import { CALL_MS } from "../src/index.js";
+import { connect, fixture, DROP, HANG, TOKEN } from "./helpers.js";
 
 const HOST = fixture("host").body;
 const HOST_PATH = `/hosts/${HOST.id}`;
@@ -441,4 +443,108 @@ test("search: name by default, another text field on request, and the choices wh
   await call("fog_search", { resource: "inventories", term: "dell", field: "sysMan" });
   assert.equal(calls.at(-1).query["filter[sysMan][like]"], "*dell*");
   assert.match((await call("fog_search", { resource: "inventories", term: "dell" })).text, /no text field "name".*sysMan/);
+});
+
+test("a preview shows every field that is sent, also one that starts with markup", async () => {
+  const markup = { ...fixture("host").body, description: "<i>old</i>" };
+  const { call, calls } = await connect({ "POST /hosts": fixture("host-created"), [`GET ${HOST_PATH}`]: { ...fixture("host"), body: markup } });
+  const args = { resource: "hosts", fields: { name: "lab-pc-01", description: "<b>lab</b>" } };
+  const { json } = await call("fog_create", args);
+  assert.deepEqual(json.preview.request.body, args.fields);
+  await call("fog_create", { ...args, confirm_token: json.confirm_token });
+  assert.deepEqual(calls.at(-1).body, json.preview.request.body);
+
+  const update = await call("fog_update", { resource: "hosts", id: HOST.id, fields: { description: "<b>new</b>" } });
+  assert.deepEqual(update.json.preview.changes, { description: { from: "<i>old</i>", to: "<b>new</b>" } });
+  assert.deepEqual(update.json.preview.request.body, { description: "<b>new</b>" });
+  assert.equal((await call("fog_delete", { resource: "hosts", id: HOST.id })).json.preview.record.description, "<i>old</i>");
+});
+
+test("every write preview names the server, and not the token", async () => {
+  const { call, url } = await connect({ [`GET ${HOST_PATH}`]: fixture("host") });
+  const record = { resource: "hosts", id: HOST.id };
+  for (const [name, args] of [
+    ["fog_start_task", { target: "hosts", id: HOST.id, task_type: 10 }],
+    ["fog_cancel_task", { target: "hosts", id: HOST.id }],
+    ["fog_create", { resource: "hosts", fields: { name: "x" } }],
+    ["fog_update", { ...record, fields: { name: "x" } }],
+    ["fog_delete", record],
+  ]) {
+    const { json, text } = await call(name, args);
+    assert.equal(json.preview.server, url, name);
+    assert.ok(!text.includes(TOKEN), name);
+  }
+});
+
+test("find_host: a MAC whose host is gone is skipped; any other error is not", async () => {
+  const macs = fixture("macs-list");
+  macs.body.data.push({ ...macs.body.data[0], id: 99, hostId: 999 });
+  const routes = { "GET /mac-address-associations": macs, [`GET ${HOST_PATH}`]: fixture("host"), "GET /hosts/999": fixture("host-404") };
+  const { json } = await (await connect(routes)).call("fog_find_host", { query: "02:00:00:00:00:01" });
+  assert.deepEqual(json.hosts.map((h) => h.id), [HOST.id]);
+  const forbidden = await connect({ ...routes, "GET /hosts/999": fixture("forbidden-403") });
+  assert.match((await forbidden.call("fog_find_host", { query: "02:00:00:00:00:01" })).text, /FogPermissionError: 403/);
+});
+
+test("active_tasks: task types that cannot be read cost only the labels", async () => {
+  for (const answer of [fixture("forbidden-403"), { status: 500, headers: {}, body: null }]) {
+    const { call } = await connect({ "GET /task-types": answer, "GET /tasks": fixture("tasks-active"), "GET /multicast-sessions": fixture("empty-list") });
+    const [task] = (await call("fog_active_tasks")).json.tasks;
+    assert.equal(task.typeId, 10);
+    assert.equal("type" in task, false);
+  }
+});
+
+test("filter: * in a plain value is refused, with the operator that takes it", async () => {
+  const { call, calls } = await connect({ "GET /hosts": fixture("hosts-list") });
+  for (const tool of ["fog_list", "fog_count"]) {
+    assert.match((await call(tool, { resource: "hosts", filter: { name: "lab*" } })).text, /\* is not a wildcard in it\. Use \{"name":\{"like":"lab\*"\}\}\./);
+    assert.match((await call(tool, { resource: "hosts", filter: { imageId: "1*" } })).text, /imageId has no wildcard test\. Its operators are: gt, /);
+  }
+  assert.ok(!calls.some((c) => c.path === "/hosts"), "nothing is asked");
+  assert.equal((await call("fog_list", { resource: "hosts", filter: { name: { like: "lab*" } } })).isError, false);
+  assert.equal(calls.at(-1).query["filter[name][like]"], "lab*");
+});
+
+test("filter: a list of values is refused with what to do instead", async () => {
+  const { call, calls } = await connect();
+  for (const filter of [{ imageId: [3, 4] }, { imageId: { ne: [3, 4] } }]) {
+    const r = await call("fog_list", { resource: "hosts", filter });
+    assert.equal(r.isError, true);
+    assert.match(r.text, /no filter that matches any value of a list\. Make one call for each value, or use a range/);
+  }
+  assert.equal(calls.length, 0);
+});
+
+test("cancel_task: a scheduled task is refused with the tool that ends it; an image is not", async () => {
+  const { call } = await connect();
+  for (const target of ["scheduled-tasks", "scheduledtask"]) {
+    assert.match((await call("fog_cancel_task", { target, id: 1 })).text, /cannot cancel on scheduled-tasks\..*delete it with fog_delete/);
+  }
+  assert.doesNotMatch((await call("fog_cancel_task", { target: "images", id: 1 })).text, /fog_delete/);
+});
+
+test("a whole call ends before an MCP client gives up on it", { timeout: 10000 }, async () => {
+  assert.ok(CALL_MS < DEFAULT_REQUEST_TIMEOUT_MSEC);
+  // No answer at all, and an answer that asks for a wait longer than the limit.
+  for (const answer of [HANG, { status: 503, headers: { "retry-after": "100" }, body: null }]) {
+    const { call } = await connect({ [`GET ${HOST_PATH}`]: fixture("host"), [`POST ${TASKS}`]: answer }, {}, { callMs: 400 });
+    const args = { target: "hosts", id: HOST.id, task_type: 10 };
+    const { json } = await call("fog_start_task", args);
+    const r = await call("fog_start_task", { ...args, confirm_token: json.confirm_token });
+    assert.match(r.text, /did not finish this call in 0\.4 s.*outcome is unknown.*retry with the same confirm_token/);
+  }
+});
+
+test("a 429 keeps the confirm_token", async () => {
+  let busy = true;
+  const { call } = await connect({
+    [`GET ${HOST_PATH}`]: fixture("host"),
+    [`POST ${TASKS}`]: () => (busy ? { status: 429, headers: { "retry-after": "0" }, body: null } : fixture("task-started")),
+  });
+  const args = { target: "hosts", id: HOST.id, task_type: 10 };
+  const { json } = await call("fog_start_task", args);
+  assert.match((await call("fog_start_task", { ...args, confirm_token: json.confirm_token })).text, /429.*retry with the same confirm_token/);
+  busy = false;
+  assert.equal((await call("fog_start_task", { ...args, confirm_token: json.confirm_token })).json.queued, true);
 });

@@ -21,9 +21,12 @@ preview: a name in it can still change.
 - A plugin's resource is `ext/<name>`, for example `ext/locations`.
 - `fog_list` and `fog_list_images` page with `cursor` and `next_cursor`, in
   place of `start` and `next_start`.
-- `fog_list` filters are fields with a value or an operator, for example
-  `{"name": {"like": "lab*"}}`. A list of values (`[3,4]`) does not work: v2 has
-  no such filter.
+- `fog_list` and `fog_count` filters are fields with a value or an operator. A
+  wildcard needs the `like` operator: `{"name": {"like": "lab*"}}`, where 0.1
+  took `{"name": "lab*"}`. The old form is refused, with the new one in the
+  message.
+- A filter takes one value for a field. An any-of list (`[3,4]`, or `"3,4"`) does
+  not work: v2 has no any-of filter. Make one call for each value.
 - `fog_search` looks in one field: the name, or the text field you name in
   `field`. A resource without a name needs `field`.
 - `fog_get` has no `expand`. `fog_host_summary` still names the image, groups,
@@ -37,7 +40,9 @@ preview: a name in it can still change.
 ### Added
 
 - `fog_resources` shows the fields, filters and sorts of a resource.
-- A preview shows the request that the confirmed call sends.
+- A preview shows the server and the request that the confirmed call sends.
+- A tool call ends after 50 seconds, before an MCP client gives up on it, so the
+  message that an outcome is unknown arrives.
 - A delete is tied to its preview, as an update is: if the record changed after
   the preview, FOG refuses.
 - A preview says when the answer will hold a secret that FOG shows one time.

@@ -45,15 +45,17 @@ function isMarkup(value) {
  * an update preview's { from, to } cannot carry a value past the mask.
  * A boolean stays: it is a flag that shares a credential's name
  * (productKey of a registration profile).
+ *
+ * keepMarkup is for the preview of a write: it must show every field.
  */
-export function shape(value, extraSecrets = new Set(), secret = false) {
+export function shape(value, extraSecrets = new Set(), { keepMarkup = false, secret = false } = {}) {
   const isSecret = (k) => SECRET_KEYS.has(k.toLowerCase()) || extraSecrets.has(k.toLowerCase());
-  if (Array.isArray(value)) return value.map((v) => shape(v, extraSecrets, secret));
+  if (Array.isArray(value)) return value.map((v) => shape(v, extraSecrets, { keepMarkup, secret }));
   if (value && typeof value === "object") {
     const out = {};
     for (const [k, v] of Object.entries(value)) {
-      if (isMarkup(v)) continue;
-      out[k] = shape(v, extraSecrets, secret || isSecret(k));
+      if (!keepMarkup && isMarkup(v)) continue;
+      out[k] = shape(v, extraSecrets, { keepMarkup, secret: secret || isSecret(k) });
     }
     return out;
   }

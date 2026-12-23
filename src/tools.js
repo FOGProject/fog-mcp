@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FogError, FogPermissionError, FogValidationError } from "@fogproject/sdk";
+import { FogError, FogNotFoundError, FogPermissionError, FogValidationError } from "@fogproject/sdk";
 import { describe, outcomeUnknown } from "./errors.js";
 import { shape, pick } from "./shape.js";
 import { signature, TTL_MS } from "./confirm.js";
@@ -49,14 +49,15 @@ function sortedKeys(value) {
   return JSON.parse(signature(value));
 }
 
-export function registerTools(server, { fog, catalog, confirm, configErrors, url, token }) {
+export function registerTools(server, { fog, catalog, confirm, configErrors, url, token, callMs }) {
   /**
    * A tool result: shaped, with the fields FOG never returns masked.
    * `reveal` keeps a secret that FOG shows one time, after the confirm step.
+   * `keepMarkup` keeps every field, for the preview of a write.
    * The API token of this server is removed whatever the result holds.
    */
-  const result = (data, { reveal = false } = {}) => {
-    const text = JSON.stringify(reveal ? data : shape(data, catalog.sensitive), null, 2);
+  const result = (data, { reveal = false, keepMarkup = false } = {}) => {
+    const text = JSON.stringify(reveal ? data : shape(data, catalog.sensitive, { keepMarkup }), null, 2);
     return { content: [{ type: "text", text: text.replaceAll(token, "[redacted]") }] };
   };
   const failure = (message) => ({
@@ -114,7 +115,8 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       if (op.secret) {
         shown.notice = "The answer holds a secret that FOG shows one time. A confirmed call puts it in this conversation.";
       }
-      return result({ preview: shown, confirm_token: confirm.issue(sig, kept), expires_in_seconds: TTL_MS / 1000 });
+      const answer = { preview: { server: url, ...shown }, confirm_token: confirm.issue(sig, kept), expires_in_seconds: TTL_MS / 1000 };
+      return result(answer, { keepMarkup: true });
     }
     const entry = confirm.consume(confirmToken, sig);
     if (!entry) {
@@ -133,10 +135,13 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     }
   };
 
+  /** The path of an operation, with the id of the record when it acts on one. */
+  const pathOf = (op, id) => op.path.replace("{id}", id);
+
   /** What a confirmed call sends, for the preview. */
   const request = (op, id, body, etag) => ({
     method: op.method,
-    path: `/api/v2${id === undefined ? op.path : op.path.replace("{id}", id)}`,
+    path: `/api/v2${pathOf(op, id)}`,
     ...(body === undefined ? {} : { body }),
     ...(etag ? { if_match: etag } : {}),
   });
@@ -155,16 +160,25 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
   // needs FOG's document, so a server without /api/v2 gets one message.
   const tool = (name, def, handler) => server.registerTool(name, def, async (args, { signal } = {}) => {
     if (configErrors.length) return failure(`fog-mcp is not configured. ${configErrors.join(" ")}`);
-    const options = { signal };
+    // Ends the call when the client cancels it, and before the client gives up on it.
+    const stop = new AbortController();
+    const cancel = () => stop.abort(signal.reason);
+    signal?.addEventListener("abort", cancel, { once: true });
+    const timer = setTimeout(() => stop.abort(new Error(
+      `FOG did not finish this call in ${callMs / 1000} s, so it was stopped. The server is ${url}.`)), callMs);
+    const options = { signal: stop.signal };
     try {
-      await catalog.load(options);
-    } catch (e) {
-      return failure(e instanceof FogError ? `Cannot read FOG's OpenAPI document, so no data is returned. ${describe(e, url)}` : e.message);
-    }
-    try {
+      try {
+        await catalog.load(options);
+      } catch (e) {
+        return failure(e instanceof FogError ? `Cannot read FOG's OpenAPI document, so no data is returned. ${describe(e, url)}` : e.message);
+      }
       return await handler(args || {}, options);
     } catch (e) {
       return failure(describe(e, url));
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", cancel);
     }
   });
 
@@ -198,7 +212,13 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       const mac = q.toLowerCase().replace(/-/g, ":");
       const macs = await page("/mac-address-associations", { filter: { mac }, limit }, options);
       const ids = [...new Set(macs.data.map((m) => m.hostId).filter(Boolean))];
-      rows = await Promise.all(ids.map(async (id) => (await fog.resource("/hosts").get(id, options)).data));
+      // The MAC can belong to a host that is deleted, or that this user may
+      // not see. FOG answers 404 for both.
+      const hosts = await Promise.all(ids.map((id) => fog.resource("/hosts").get(id, options).then((r) => r.data, (e) => {
+        if (e instanceof FogNotFoundError) return null;
+        throw e;
+      })));
+      rows = hosts.filter(Boolean);
     } else {
       const filter = IPV4.test(q) ? { ip: q } : { name: { like: `*${q}*` } };
       rows = (await page("/hosts", { filter, limit }, options)).data;
@@ -289,7 +309,8 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     annotations: READ,
   }, async (_args, options) => {
     const [types, tasks, sessions] = await Promise.all([
-      taskTypeNames(options),
+      // The names are only labels: without them a task keeps its typeId.
+      taskTypeNames(options).catch(() => new Map()),
       page("/tasks", { filter: ACTIVE, limit: 500 }, options),
       page("/multicast-sessions", { filter: ACTIVE, limit: 200 }, options),
     ]);
@@ -361,7 +382,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
         request: request(op, id, body),
       };
     }, async (idempotencyKey) => {
-      const { data, status } = await fog.request(op.method, op.path.replace("{id}", id), { ...options, body, idempotencyKey });
+      const { data, status } = await fog.request(op.method, pathOf(op, id), { ...options, body, idempotencyKey });
       // A 200 made no new task: FOG kept one that was queued already.
       return { queued: status === 201, ...(status === 201 ? {} : { note: "FOG made no new task: one was queued already, or none was needed." }), result: data };
     });
@@ -380,7 +401,8 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     annotations: DESTROY,
   }, async ({ target, id, confirm_token }, options) => {
     const resource = await catalog.resource(target, options);
-    const op = catalog.action(resource, /^actions\/cancel(-|$)/, "cancel");
+    const op = catalog.action(resource, /^actions\/cancel(-|$)/, "cancel",
+      resource.name === "scheduled-tasks" ? " To cancel a scheduled task, delete it with fog_delete." : "");
     return confirmed({ tool: "cancel_task", target: resource.name, id }, confirm_token, op, async () => {
       const { data: rec } = await fog.resource(resource.path).get(id, options);
       return {
@@ -388,7 +410,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
         request: request(op, id),
       };
     }, async (idempotencyKey) => {
-      await fog.request(op.method, op.path.replace("{id}", id), { ...options, idempotencyKey });
+      await fog.request(op.method, pathOf(op, id), { ...options, idempotencyKey });
       return { canceled: true, target: resource.name, id };
     }, () => false);
   });
@@ -435,10 +457,35 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
   };
 
   const scalar = z.union([z.string(), z.number(), z.boolean()]);
-  const filterArg = z.record(z.string(), z.union([scalar, z.record(z.string(), scalar)])).optional().describe(
-    'Tests that must all match. A value is an equal test: {"imageId":3}. An operator is {"name":{"like":"lab*"}}: ' +
-    "gt, gte, lt, lte, ne, or like, where * matches any text. fog_resources names the filters of a resource."
+  const hasList = (value) => Array.isArray(value) || (value !== null && typeof value === "object" && Object.values(value).some(Array.isArray));
+  const filterValue = z.union([scalar, z.record(z.string(), scalar)], {
+    error: ({ input }) => (hasList(input)
+      ? "FOG's API v2 has no filter that matches any value of a list. Make one call for each value, or use a range such as " +
+        '{"id":{"gte":3,"lte":9}}.'
+      : undefined),
+  });
+  const filterArg = z.record(z.string(), filterValue).optional().describe(
+    'Tests that must all match. A value is an equal test of the whole value: {"imageId":3}. For a wildcard use like, where ' +
+    '* matches any text: {"name":{"like":"lab*"}}. The other operators are gt, gte, lt, lte and ne. A list of values, also ' +
+    "one with commas, is not possible. fog_resources names the filters of a resource."
   );
+
+  /**
+   * The filter, unless a plain value holds a *. That was a wildcard in 0.1.
+   * On v2 it is an equal test, which finds nothing and does not say why.
+   */
+  const checked = (resource, filter) => {
+    const known = catalog.filters(resource);
+    for (const [field, value] of Object.entries(filter || {})) {
+      // FOG itself refuses a field it does not know.
+      if (typeof value !== "string" || !value.includes("*") || !known.has(field)) continue;
+      const { operators } = known.get(field);
+      throw new Error(`The filter ${JSON.stringify({ [field]: value })} is an equal test: * is not a wildcard in it. ` + (operators.includes("like")
+        ? `Use ${JSON.stringify({ [field]: { like: value } })}.`
+        : `${field} has no wildcard test. Its operators are: ${operators.join(", ")}.`));
+    }
+    return filter;
+  };
 
   tool("fog_list", {
     title: "List a resource",
@@ -455,7 +502,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
   }, async ({ resource: given, filter, sort, fields, limit = 50, cursor }, options) => {
     const resource = await catalog.resource(given, options);
     catalog.operation(resource, "list");
-    const query = { filter, sort: sort?.split(",").map((s) => s.trim()), fields, limit, cursor };
+    const query = { filter: checked(resource, filter), sort: sort?.split(",").map((s) => s.trim()), fields, limit, cursor };
     const { data, total, nextCursor } = await page(resource.path, query, options);
     return result({ rows: data, total, next_cursor: nextCursor });
   });
@@ -500,7 +547,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
   }, async ({ resource: given, filter }, options) => {
     const resource = await catalog.resource(given, options);
     catalog.operation(resource, "list");
-    return result({ total: (await page(resource.path, { filter, limit: 1 }, options)).total });
+    return result({ total: (await page(resource.path, { filter: checked(resource, filter), limit: 1 }, options)).total });
   });
 
   tool("fog_create", {

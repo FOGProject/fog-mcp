@@ -167,13 +167,16 @@ export class Catalog {
     return op;
   }
 
-  /** The action of a resource whose path after the id matches, or an error that names the resources that have one. */
-  action(resource, pattern, what) {
+  /**
+   * The action of a resource whose path after the id matches, or an error that
+   * names the resources that have one. hint ends that error.
+   */
+  action(resource, pattern, what, hint = "") {
     const match = (r) => r.operations.find((o) => o.kind === "action" && o.method === "POST" && pattern.test(o.action));
     const op = match(resource);
     if (!op) {
       const names = [...this.resources.values()].filter(match).map((r) => r.name).sort();
-      throw new Error(`FOG cannot ${what} on ${resource.name}. These resources can: ${names.join(", ")}.`);
+      throw new Error(`FOG cannot ${what} on ${resource.name}. These resources can: ${names.join(", ")}.${hint}`);
     }
     return op;
   }

@@ -21,14 +21,17 @@ export function fixture(name) {
 
 /** An answer without its connection. */
 export const DROP = Symbol("drop");
+/** No answer: the connection stays open. */
+export const HANG = Symbol("hang");
 
 /**
  * routes: { "GET /hosts/1": answer | (req) => answer }, where an answer is
- * a fixture or DROP. The key is METHOD and path without /fog/api/v2 and
+ * a fixture, DROP or HANG. The key is METHOD and path without /fog/api/v2 and
  * without the query. Unrouted requests get FOG's own 404. Every request is
  * recorded.
  */
-export async function fakeFog(routes, prefix = "/fog/api/v2") {
+export async function fakeFog(routes) {
+  const prefix = "/fog/api/v2";
   const calls = [];
   const server = httpServer(async (req, res) => {
     let raw = "";
@@ -48,6 +51,7 @@ export async function fakeFog(routes, prefix = "/fog/api/v2") {
     let answer = routes[`${call.method} ${call.path}`];
     if (typeof answer === "function") answer = answer(call);
     if (answer === DROP) return res.destroy();
+    if (answer === HANG) return;
     const { status, headers, body } = answer ?? fixture("route-404");
     res.writeHead(status, { "content-type": status >= 400 ? "application/problem+json" : "application/json", ...headers });
     res.end(body === null ? undefined : JSON.stringify(body));
@@ -64,9 +68,9 @@ export const BASE_ROUTES = {
 };
 
 /** An MCP client connected in memory to a server that talks to the fake. */
-export async function connect(routes = {}, env = {}) {
+export async function connect(routes = {}, env = {}, options = undefined) {
   const fog = await fakeFog({ ...BASE_ROUTES, ...routes });
-  const server = createServer({ FOG_URL: fog.url, FOG_TOKEN: TOKEN, FOG_ALLOW_HTTP: "1", ...env });
+  const server = createServer({ FOG_URL: fog.url, FOG_TOKEN: TOKEN, FOG_ALLOW_HTTP: "1", ...env }, options);
   const client = new Client({ name: "test", version: "0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
