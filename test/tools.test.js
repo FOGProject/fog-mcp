@@ -283,6 +283,105 @@ test("update: from says in plain text that FOG does not return a credential", as
   assert.match(json.preview.changes.adPass.to, /^<redacted sha256:/);
 });
 
+/**
+ * FOG's document with a plugin resource added by hand, /ext/widgets, whose
+ * author marked its credentials badly. FOG answers all of them in clear.
+ */
+const WIDGET = {
+  id: 7, name: "w", key: "ordinary-key", tokenCount: 3, keyId: "ordinary-id",
+  password: "leak-name", apiKey: "leak-camel", always: "leak-always", nullable: "leak-nullable",
+  nested: { label: "shown", inner: { code: "leak-nested", password: "leak-nested-name" } },
+  rows: [{ label: "shown", code: "leak-row" }],
+  codes: ["leak-item"],
+};
+const LEAKS = ["leak-name", "leak-camel", "leak-always", "leak-nullable", "leak-nested", "leak-nested-name", "leak-row", "leak-item"];
+function widgets() {
+  const doc = fixture("openapi");
+  const text = { type: "string" };
+  const code = { type: "object", properties: { label: text, code: { type: "string", "x-fog-sensitive": "always" }, password: text } };
+  doc.body.components.schemas.ExtWidget = { type: "object", properties: {
+    id: { type: "integer", readOnly: true }, name: text, key: text, tokenCount: { type: "integer" }, keyId: text,
+    password: text, apiKey: text, always: { type: "string", "x-fog-sensitive": "always" },
+    nullable: { anyOf: [{ type: "string", format: "password" }, { type: "null" }] },
+    nested: { type: "object", properties: { label: text, inner: code } },
+    rows: { type: "array", items: code },
+    codes: { type: "array", items: { type: "string", format: "password" } },
+  } };
+  const { paths } = doc.body;
+  for (const [path, item] of Object.entries(paths).filter(([p]) => p.startsWith("/ext/locations"))) {
+    paths[path.replace("locations", "widgets")] = JSON.parse(JSON.stringify(item)
+      .replaceAll("ExtLocation_", "ExtWidget_").replace(/schemas\/ExtLocation(Create|Patch|Replace)?"/g, 'schemas/ExtWidget"'));
+  }
+  return {
+    "GET /openapi": doc,
+    "GET /ext/widgets": { ...fixture("hosts-list"), body: { ...fixture("hosts-list").body, data: [WIDGET] } },
+    "GET /ext/widgets/7": { status: 200, headers: { etag: '"1"' }, body: WIDGET },
+    "POST /ext/widgets": { status: 201, headers: {}, body: WIDGET },
+    "PATCH /ext/widgets/7": { status: 200, headers: {}, body: WIDGET },
+  };
+}
+
+test("a credential that a plugin marks badly is masked at every depth in every answer; ordinary fields are shown", async () => {
+  const { call } = await connect(widgets());
+  const resource = "ext/widgets";
+  const { id: _, ...fields } = WIDGET;
+  const answers = [];
+  for (const [tool, args] of [["fog_create", { resource, fields }], ["fog_update", { resource, id: 7, fields }]]) {
+    const preview = await call(tool, args);
+    const done = await call(tool, { ...args, confirm_token: preview.json.confirm_token });
+    answers.push([`${tool} preview`, preview, preview.json.preview.request.body]);
+    answers.push([`${tool} answer`, done, done.json.created ?? done.json.updated]);
+  }
+  const get = await call("fog_get", { resource, id: 7 });
+  const list = await call("fog_list", { resource });
+  const search = await call("fog_search", { resource, term: "w" });
+  answers.push(["fog_get", get, get.json], ["fog_list", list, list.json.rows[0]], ["fog_search", search, search.json.rows[0]]);
+  answers.push(["fog_delete preview", await call("fog_delete", { resource, id: 7 }), null]);
+  for (const [name, { text }, row] of answers) {
+    for (const leak of LEAKS) assert.ok(!text.includes(leak), `${name}: ${leak}`);
+    if (!row) continue;
+    assert.deepEqual([row.name, row.key, row.keyId, row.tokenCount], ["w", "ordinary-key", "ordinary-id", 3], name);
+    assert.equal(row.nested.label, "shown", name);
+    assert.equal(row.rows[0].label, "shown", name);
+    assert.match(row.rows[0].code, /^<redacted/, name);
+  }
+});
+
+test("host_summary masks a credential in any part of it", async () => {
+  const inventory = fixture("empty-list");
+  inventory.body.data = [{ id: 1, hostId: HOST.id, password: "leak-name", extra: [{ apiKey: "leak-camel" }] }];
+  const { call } = await connect({
+    [`GET ${HOST_PATH}`]: { ...fixture("host"), body: { ...HOST, adPass: "leak-always" } },
+    [`GET /images/${HOST.imageId}`]: fixture("image"), [`GET /groups/${GROUP.id}`]: fixture("group"),
+    "GET /inventories": inventory, "GET /tasks": fixture("empty-list"),
+  });
+  const { json, text } = await call("fog_host_summary", { id: HOST.id });
+  assert.equal(json.inventory.id, 1);
+  assert.doesNotMatch(text, /leak-/);
+});
+
+test("an error that repeats a credential of the call masks it", async () => {
+  const refused = (value) => {
+    const answer = fixture("host-422");
+    answer.body.detail = `The value ${value} is refused.`;
+    answer.body.errors = [{ field: "x", code: "validation.invalid", message: `${JSON.stringify(value)} is too weak.` }];
+    return answer;
+  };
+  const setting = fixture("setting-secret");
+  for (const [routes, resource, id, fields, value] of [
+    [{ [`GET ${HOST_PATH}`]: fixture("host"), [`PATCH ${HOST_PATH}`]: refused('hun"ter2') }, "hosts", HOST.id, { adPass: 'hun"ter2' }, 'hun"ter2'],
+    [{ [`GET /settings/${setting.body.id}`]: setting, [`PATCH /settings/${setting.body.id}`]: refused("hunter2") }, "settings", setting.body.id, { value: "hunter2" }, "hunter2"],
+    [{ ...widgets(), "PATCH /ext/widgets/7": refused("422") }, "ext/widgets", 7, { rows: [{ code: "422" }] }, "The value 422 is"],
+  ]) {
+    const { call } = await connect(routes);
+    const { json } = await call("fog_update", { resource, id, fields });
+    const { text } = await call("fog_update", { resource, id, fields, confirm_token: json.confirm_token });
+    assert.match(text, /FogValidationError/, resource);
+    assert.ok(!text.includes(value) && !text.includes(JSON.stringify(value)), text);
+    assert.match(text, /<redacted sha256:/);
+  }
+});
+
 test("find_host: a MAC goes through mac-address-associations, then the host", async () => {
   const { call, calls } = await connect({ "GET /mac-address-associations": fixture("macs-list"), [`GET ${HOST_PATH}`]: fixture("host") });
   const r = await call("fog_find_host", { query: "02-00-00-00-00-01" });

@@ -49,8 +49,9 @@ preview: a name in it can still change.
   the preview, FOG refuses.
 - `fog_create` makes webhooks, boot PINs and agent tokens. The preview says that
   the answer holds a secret, and the confirmed call shows the secret one time.
-- Credentials are masked where FOG's document marks them, a plugin's too, and not
-  by a list of names. The value of a setting in a `fog_create` is not masked.
+- Credentials are masked where FOG's document marks them, a plugin's too, and by
+  name where it does not. An error masks them too. The value of a setting in the
+  preview of a `fog_create` is not masked.
 - An error shows FOG's error code, each refused field, and the FOG-Request-Id.
 - The API token is removed from every answer, also when FOG sends it back.
 

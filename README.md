@@ -148,9 +148,11 @@ any other name the answer lists the names that work.
   ETag for a record, the preview says `guarded: false`, and an update of it is
   sent one time only.
 - **Credentials stay out of the transcript.** Every field FOG's OpenAPI
-  document marks as a credential (`format: password`, or write-only), a plugin's
-  too, is replaced with a short hash. The API token of this server
-  is removed from every answer. If the server cannot read the OpenAPI document,
+  document marks as a credential (`format: password`, write-only or sensitive), a
+  plugin's too, is replaced with a short hash, at any depth. A list of names such
+  as `password` and `apiKey` is a floor under the marks, for a field that is not
+  marked. An error masks the credentials of the call that it answers. The API
+  token of this server is removed from every answer. If the server cannot read the OpenAPI document,
   it returns no data.
 - **Known gap: the value of a setting.** The document cannot say which settings
   are a secret. An update of a secret setting is masked, because FOG hides the

@@ -41,13 +41,14 @@ test("config: a token set as the URL is not repeated", () => {
 test("shape: masks the fields the document marks, at any depth, keeps empty values and flags", async () => {
   const { sensitive } = await catalogOf("openapi");
   // Added by hand: FOG withholds these from the captured answers.
-  const rec = { ...fixture("host").body, ADPass: "hunter2", nested: [{ pass: "x" }], token: "", key: null, productKey: false, apikey: "shown" };
+  const rec = { ...fixture("host").body, ADPass: "hunter2", nested: [{ pass: "x" }], token: "", key: null, productKey: false, agentFingerprint: "shown" };
   const out = shape(rec, sensitive);
   assert.match(out.ADPass, /^<redacted sha256:[0-9a-f]{8}>$/);
   assert.match(out.nested[0].pass, /^<redacted/);
   assert.equal(out.token, "");
   assert.equal(out.key, null);
-  assert.equal(out.apikey, "shown", "a name the document does not mark is not a credential");
+  assert.equal(out.agentFingerprint, "shown");
+  assert.match(shape({ apiKey: "hunter2" }, new Set()).apiKey, /^<redacted/, "the list of names is a floor");
   assert.equal(out.productKey, false);
   assert.ok(!JSON.stringify(out).includes("hunter2"));
 });

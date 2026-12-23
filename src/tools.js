@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { FogError, FogNotFoundError, FogPermissionError, FogValidationError } from "@fogproject/sdk";
 import { describe, outcomeUnknown } from "./errors.js";
-import { Note, shape, pick } from "./shape.js";
+import { Note, hide, pick, secretValues, shape } from "./shape.js";
 import { signature, TTL_MS } from "./confirm.js";
 
 const HOST_ROW = [
@@ -53,10 +53,11 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
   /**
    * A tool result: shaped, with the fields FOG never returns masked.
    * `reveal` keeps a secret that FOG shows one time, after the confirm step.
+   * `secrets` is the set of the one resource that the data comes from.
    * The API token of this server is removed whatever the result holds.
    */
-  const result = (data, { reveal = false } = {}) => {
-    const text = JSON.stringify(reveal ? data : shape(data, catalog.sensitive), null, 2);
+  const result = (data, { reveal = false, secrets = catalog.sensitive } = {}) => {
+    const text = JSON.stringify(reveal ? data : shape(data, secrets), null, 2);
     return { content: [{ type: "text", text: text.replaceAll(token, "[redacted]") }] };
   };
   const failure = (message) => ({
@@ -115,7 +116,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
         shown.notice = "The answer holds a secret that FOG shows one time. A confirmed call puts it in this conversation.";
       }
       const answer = { preview: { server: url, ...shown }, confirm_token: confirm.issue(sig, kept), expires_in_seconds: TTL_MS / 1000 };
-      return result(answer);
+      return result(answer, { secrets: op.secrets });
     }
     const entry = confirm.consume(confirmToken, sig);
     if (!entry) {
@@ -123,7 +124,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     }
     const unkeyed = op.method === "POST" && !op.keyed;
     try {
-      return result(await act(unkeyed ? false : `fog-mcp-${confirmToken}`, entry.kept), { reveal: op.secret });
+      return result(await act(unkeyed ? false : `fog-mcp-${confirmToken}`, entry.kept), { reveal: op.secret, secrets: op.secrets });
     } catch (e) {
       if (!outcomeUnknown(e)) throw e;
       if (unkeyed || !retrySafe(entry.kept)) {
@@ -174,7 +175,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       }
       return await handler(args || {}, options);
     } catch (e) {
-      return failure(describe(e, url));
+      return failure(hide(describe(e, url), secretValues(args || {}, catalog.inErrors)));
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener("abort", cancel);
@@ -504,7 +505,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     catalog.operation(resource, "list");
     const query = { filter: checked(resource, filter), sort: sort?.split(",").map((s) => s.trim()), fields, limit, cursor };
     const { data, total, nextCursor } = await page(resource.path, query, options);
-    return result({ rows: data, total, next_cursor: nextCursor });
+    return result({ rows: data, total, next_cursor: nextCursor }, { secrets: resource.secrets });
   });
 
   tool("fog_get", {
@@ -515,7 +516,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
   }, async ({ resource: given, id }, options) => {
     const resource = await catalog.resource(given, options);
     catalog.operation(resource, "get");
-    return result((await fog.resource(resource.path).get(id, options)).data);
+    return result((await fog.resource(resource.path).get(id, options)).data, { secrets: resource.secrets });
   });
 
   tool("fog_search", {
@@ -536,7 +537,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       throw new Error(`${resource.name} has no text field "${field}" to search. Give one of these as field: ${text.join(", ")}.`);
     }
     const { data, total } = await page(resource.path, { filter: { [field]: { like: `*${term}*` } }, limit }, options);
-    return result({ rows: data, total });
+    return result({ rows: data, total }, { secrets: resource.secrets });
   });
 
   tool("fog_count", {
@@ -599,7 +600,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       // The new value of a secret setting is as secret as the stored one.
       const hidden = new Set(Object.keys(fields).filter((k) => catalog.withholds(op, k, rec)));
       const from = (k) => (hidden.has(k) ? new Note("(stored value is hidden)") : k in rec ? rec[k] : new Note("(FOG does not return this field)"));
-      const shown = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, shape(v, catalog.sensitive, hidden.has(k))]));
+      const shown = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, hidden.has(k) ? shape(v, op.secrets, true) : v]));
       return guard({
         action: `Update ${resource.name} ${id} "${rec.name ?? ""}"`,
         changes: Object.fromEntries(Object.keys(fields).map((k) => [k, { from: from(k), to: shown[k] }])),

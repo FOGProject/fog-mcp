@@ -61,9 +61,12 @@ export class Catalog {
         if (kind === "list" && !parameters.some((p) => p.name === "cursor")) continue;
         if (!resources.has(name)) {
           // The first part of an operationId is the noun of the resource.
-          resources.set(name, { name, path: `/${name}`, noun: op.operationId.split("_")[0], operations: [] });
+          resources.set(name, { name, path: `/${name}`, noun: op.operationId.split("_")[0], operations: [], secrets: new Set() });
         }
+        const { secrets } = resources.get(name);
+        this._marks([op.requestBody, op.responses], secrets);
         resources.get(name).operations.push({
+          secrets,
           kind,
           action: tail,
           method: method.toUpperCase(),
@@ -82,16 +85,27 @@ export class Catalog {
     }
     this.resources = resources;
 
-    // The fields that hold a credential. A tool result masks them by name, at
-    // any depth, so a preview that echoes one cannot show it. The value of a
-    // setting is not one of them: only some settings are a secret. See
-    // withholds().
+    // The fields that hold a credential, in lower case. A result of one resource
+    // is masked by the marks of that resource (its secrets): the key of a storage
+    // node is a credential, and the key of another resource is not. Any other
+    // result is masked by the marks of all of them.
     this.sensitive = new Set();
-    for (const schema of Object.values(this.components.schemas || {})) {
-      for (const [name, prop] of Object.entries(schema.properties || {})) {
-        if (this._isSecret(prop)) this.sensitive.add(name.toLowerCase());
-      }
+    this._marks([this.components.schemas, doc.paths], this.sensitive);
+    // An error can repeat a value that was sent. There the value of a setting
+    // is masked too, because an error does not say whether it is a secret.
+    this.inErrors = new Set(this.sensitive);
+    this._marks([this.components.schemas, doc.paths], this.inErrors, (prop) => prop?.["x-fog-sensitive"] === "masked");
+  }
+
+  /** Adds the names of the properties that pass a test, by default the credentials, at any depth of a part of the document. */
+  _marks(part, names, test = (prop) => this._isSecret(prop), seen = new Set()) {
+    if (!part || typeof part !== "object" || seen.has(part)) return;
+    seen.add(part);
+    if (part.$ref) this._marks(this.deref(part), names, test, seen);
+    if (part.properties && typeof part.properties === "object") {
+      for (const [name, prop] of Object.entries(part.properties)) if (test(prop)) names.add(name.toLowerCase());
     }
+    for (const value of Object.values(part)) this._marks(value, names, test, seen);
   }
 
   /** The object a $ref names, or the value itself. */
@@ -103,9 +117,19 @@ export class Catalog {
     return out || {};
   }
 
-  /** Whether the document says that a property holds a credential. */
-  _isSecret(prop) {
-    return prop?.format === "password" || prop?.writeOnly === true;
+  /**
+   * Whether the document says that a property, or the items of a list, hold a
+   * credential. "masked" does not say so: only some settings are a secret. See
+   * withholds().
+   */
+  _isSecret(prop, seen = new Set()) {
+    if (!prop || typeof prop !== "object" || seen.has(prop)) return false;
+    seen.add(prop);
+    if (prop.format === "password" || prop.writeOnly === true) return true;
+    if (prop["x-fog-sensitive"] && prop["x-fog-sensitive"] !== "masked") return true;
+    // An object that is named here has marks on its own properties.
+    const parts = [prop.$ref && this.deref(prop), prop.items, ...(prop.anyOf || []), ...(prop.oneOf || []), ...(prop.allOf || [])];
+    return parts.some((p) => p && !p.properties && this._isSecret(p, seen));
   }
 
   /**
@@ -126,15 +150,13 @@ export class Catalog {
   }
 
   /**
-   * Whether the answer holds a secret that FOG shows one time. The document
-   * says so in one of two ways: the answer declares a Cache-Control header
-   * (FOG declares it only on an answer that must not be stored), or a
-   * property of the answer is marked as a credential.
+   * Whether the answer holds a secret that FOG shows one time: it declares a
+   * Cache-Control header, which FOG does only on an answer that must not be
+   * stored. Such an answer is not masked. A property that is marked as a
+   * credential is no such sign: a plugin can repeat its password in any answer.
    */
   _answersSecret(op) {
-    return this._success(op).some((r) =>
-      Object.keys(r.headers || {}).some((name) => name.toLowerCase() === "cache-control") ||
-      Object.values(this.deref(r.content?.["application/json"]?.schema).properties || {}).some((p) => this._isSecret(p)));
+    return this._success(op).some((r) => Object.keys(r.headers || {}).some((name) => name.toLowerCase() === "cache-control"));
   }
 
   /**
