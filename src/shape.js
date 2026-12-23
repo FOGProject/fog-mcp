@@ -32,30 +32,20 @@ function mask(value) {
 }
 
 /**
- * A few FOG fields hold display markup for its web pages (the icon of a
- * plugin). It says nothing to a reader here and costs tokens.
- */
-function isMarkup(value) {
-  return typeof value === "string" && /^\s*<(a|span|i|div|b|strong|em|small)\b[^>]*>/i.test(value);
-}
-
-/**
- * Removes markup fields and masks credential fields, at any depth.
+ * Masks credential fields, at any depth. Every other value stays as FOG
+ * sent it.
  * Everything under a credential key is masked too, so a wrapper such as
  * an update preview's { from, to } cannot carry a value past the mask.
  * A boolean stays: it is a flag that shares a credential's name
  * (productKey of a registration profile).
- *
- * keepMarkup is for the preview of a write: it must show every field.
  */
-export function shape(value, extraSecrets = new Set(), { keepMarkup = false, secret = false } = {}) {
+export function shape(value, extraSecrets = new Set(), secret = false) {
   const isSecret = (k) => SECRET_KEYS.has(k.toLowerCase()) || extraSecrets.has(k.toLowerCase());
-  if (Array.isArray(value)) return value.map((v) => shape(v, extraSecrets, { keepMarkup, secret }));
+  if (Array.isArray(value)) return value.map((v) => shape(v, extraSecrets, secret));
   if (value && typeof value === "object") {
     const out = {};
     for (const [k, v] of Object.entries(value)) {
-      if (!keepMarkup && isMarkup(v)) continue;
-      out[k] = shape(v, extraSecrets, { keepMarkup, secret: secret || isSecret(k) });
+      out[k] = shape(v, extraSecrets, secret || isSecret(k));
     }
     return out;
   }

@@ -53,11 +53,10 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
   /**
    * A tool result: shaped, with the fields FOG never returns masked.
    * `reveal` keeps a secret that FOG shows one time, after the confirm step.
-   * `keepMarkup` keeps every field, for the preview of a write.
    * The API token of this server is removed whatever the result holds.
    */
-  const result = (data, { reveal = false, keepMarkup = false } = {}) => {
-    const text = JSON.stringify(reveal ? data : shape(data, catalog.sensitive, { keepMarkup }), null, 2);
+  const result = (data, { reveal = false } = {}) => {
+    const text = JSON.stringify(reveal ? data : shape(data, catalog.sensitive), null, 2);
     return { content: [{ type: "text", text: text.replaceAll(token, "[redacted]") }] };
   };
   const failure = (message) => ({
@@ -116,7 +115,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
         shown.notice = "The answer holds a secret that FOG shows one time. A confirmed call puts it in this conversation.";
       }
       const answer = { preview: { server: url, ...shown }, confirm_token: confirm.issue(sig, kept), expires_in_seconds: TTL_MS / 1000 };
-      return result(answer, { keepMarkup: true });
+      return result(answer);
     }
     const entry = confirm.consume(confirmToken, sig);
     if (!entry) {

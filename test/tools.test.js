@@ -460,6 +460,15 @@ test("a preview shows every field that is sent, also one that starts with markup
   assert.equal((await call("fog_delete", { resource: "hosts", id: HOST.id })).json.preview.record.description, "<i>old</i>");
 });
 
+test("get and list return a value that starts with markup", async () => {
+  const one = fixture("host");
+  const list = fixture("hosts-list");
+  one.body.description = list.body.data[0].description = "<b>lab</b>";
+  const { call } = await connect({ [`GET ${HOST_PATH}`]: one, "GET /hosts": list });
+  assert.equal((await call("fog_get", { resource: "hosts", id: HOST.id })).json.description, "<b>lab</b>");
+  assert.equal((await call("fog_list", { resource: "hosts" })).json.rows[0].description, "<b>lab</b>");
+});
+
 test("every write preview names the server, and not the token", async () => {
   const { call, url } = await connect({ [`GET ${HOST_PATH}`]: fixture("host") });
   const record = { resource: "hosts", id: HOST.id };

@@ -38,11 +38,6 @@ test("config: a token set as the URL is not repeated", () => {
   assert.doesNotMatch(loadConfig({ FOG_URL: "fog_secretvalue", FOG_TOKEN: "x" }).errors.join(), /secretvalue/);
 });
 
-test("shape: drops page markup, keeps the rest", () => {
-  const out = shape({ name: "location", icon: '<i class="fas fa-location-dot"></i>' });
-  assert.deepEqual(out, { name: "location" });
-});
-
 test("shape: masks credential keys at any depth, keeps empty values and flags", () => {
   // Added by hand: FOG withholds these from the captured answers.
   const rec = { ...fixture("host").body, ADPass: "hunter2", nested: [{ pass: "x" }], token: "", sec_tok: null, productKey: false };

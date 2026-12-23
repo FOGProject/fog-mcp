@@ -34,6 +34,8 @@ preview: a name in it can still change.
 - `fog_storage_status` shows `activeTasks`, the active tasks that name the node,
   in place of `clientload`.
 - `fog_start_task` takes the group option `imageId`, in place of `imageID`.
+- An answer keeps a value that starts with HTML markup, such as a description
+  `<b>lab</b>`. 0.1 left such a field out.
 - `fog_cancel_task` does not cancel a scheduled task: v2 has no cancel for it.
   Delete it with `fog_delete` on `scheduled-tasks`.
 
