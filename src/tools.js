@@ -3,6 +3,7 @@ import { FogError, FogNotFoundError, FogPermissionError, FogValidationError } fr
 import { describe, outcomeUnknown } from "./errors.js";
 import { Note, hide, pick, secretValues, shape } from "./shape.js";
 import { signature, TTL_MS } from "./confirm.js";
+import { ifMatchTag } from "./etag.js";
 
 const HOST_ROW = [
   "id", "name", "description", "ip", "macs", "imageId", "groupIds",
@@ -141,6 +142,12 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       confirm.restore(confirmToken, entry);
       throw new Error(`${describe(e, url)} The outcome is unknown: FOG may or may not have acted. Check, or retry with the same confirm_token, which repeats the same request.`);
     }
+  };
+
+  /** A record, and the tag that ties a write to it. The SDK's own etag is the header only. */
+  const readTagged = async (resource, id, options) => {
+    const { data, etag } = await fog.resource(resource.path).get(id, options);
+    return { record: data, tag: ifMatchTag(data, etag) };
   };
 
   /** The path of an operation, with the id of the record when it acts on one. */
@@ -608,11 +615,11 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     const resource = await catalog.resource(given, options);
     const op = catalog.operation(resource, "patch");
     return confirmed({ tool: "update", resource: resource.name, id, fields }, confirm_token, op, async (keep) => {
-      const { data: rec, etag } = await fog.resource(resource.path).get(id, options);
+      const { record: rec, tag } = await readTagged(resource, id, options);
       // The PATCH applies only to the record the preview showed. A change
       // by someone else since, or a retry after a PATCH that landed, gets
       // FOG's 412 instead of a silent overwrite.
-      keep(etag);
+      keep(tag);
       // The new value of a secret setting is as secret as the stored one.
       const hidden = new Set(Object.keys(fields).filter((k) => catalog.withholds(op, k, rec)));
       // Masked here: changes puts from and to between a field and its value.
@@ -623,15 +630,15 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       return guard({
         action: `Update ${resource.name} ${id} "${rec.name ?? ""}"`,
         changes: Object.fromEntries(Object.keys(fields).map((k) => [k, { from: from(k), to: shown[k] }])),
-        request: request(op, id, shown, etag),
-      }, etag, resource.name);
-    }, async (_key, etag) => {
+        request: request(op, id, shown, tag),
+      }, tag, resource.name);
+    }, async (_key, tag) => {
       // Without If-Match a resent PATCH could overwrite a change made in
       // between, so the SDK must not repeat it either.
-      const guarded = etag ? { ifMatch: etag } : { maxRetries: 0 };
+      const guarded = tag ? { ifMatch: tag } : { maxRetries: 0 };
       const { data } = await withFields(resource, fog.resource(resource.path).patch(id, fields, { ...options, ...guarded }));
       return { updated: data };
-    }, (etag) => Boolean(etag));
+    }, (tag) => Boolean(tag));
   });
 
   tool("fog_delete", {
@@ -645,11 +652,11 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     return confirmed({ tool: "delete", resource: resource.name, id }, confirm_token, op, async (keep) => {
       // A few resources can be deleted and not read, so there is no record to show.
       const readable = resource.operations.some((o) => o.kind === "get");
-      const { data: record, etag } = readable ? await fog.resource(resource.path).get(id, options) : {};
-      keep(etag);
-      return guard({ action: `Delete ${resource.name} ${id}`, record, request: request(op, id, undefined, etag) }, etag, resource.name);
-    }, async (_key, etag) => {
-      const { data, status } = await fog.resource(resource.path).delete(id, { ...options, ifMatch: etag });
+      const { record, tag } = readable ? await readTagged(resource, id, options) : {};
+      keep(tag);
+      return guard({ action: `Delete ${resource.name} ${id}`, record, request: request(op, id, undefined, tag) }, tag, resource.name);
+    }, async (_key, tag) => {
+      const { data, status } = await fog.resource(resource.path).delete(id, { ...options, ifMatch: tag });
       // A 202 means FOG removes the files later and keeps the row until then.
       return status === 202 ? { deleted: false, accepted: true, record: data } : { deleted: true, resource: resource.name, id };
     });

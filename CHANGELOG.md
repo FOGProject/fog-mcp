@@ -47,6 +47,8 @@ preview: a name in it can still change.
   message that an outcome is unknown arrives.
 - A delete is tied to its preview, as an update is: if the record changed after
   the preview, FOG refuses.
+- `If-Match` holds the `etag` field of a record when FOG sends one, and otherwise
+  the `ETag` header as received.
 - `fog_create` makes webhooks, boot PINs and agent tokens. The preview says that
   the answer holds a secret, and the confirmed call shows the secret one time.
 - Credentials are masked where FOG's document marks them, a plugin's too, and by

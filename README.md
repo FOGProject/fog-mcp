@@ -81,7 +81,7 @@ The client config file holds the token. Keep it readable by you only.
 ### FOG 1.8
 
 FOG 1.8 has no `/api/v2`. Use fog-mcp 0.1.0 with it: write
-`github:FOGProject/fog-mcp#e081f85` in place of `github:FOGProject/fog-mcp`.
+`github:FOGProject/fog-mcp#2589d19` in place of `github:FOGProject/fog-mcp`.
 
 ## Tools
 
@@ -143,8 +143,8 @@ any other name the answer lists the names that work.
   that takes no key, the token is spent: ask for a new preview.
 - **Updates and deletes apply to what the preview showed.** The preview reads
   the record's ETag, and the confirmed call sends it as `If-Match`. If the
-  record changed after the preview, FOG refuses with 412 and nothing is
-  overwritten. Call again without the token for a new preview. When FOG sends no
+  record changed after the preview, FOG refuses with 412, and nothing is
+  overwritten or deleted. Call again without the token for a new preview. When FOG sends no
   ETag for a record, the preview says `guarded: false`, and an update of it is
   sent one time only.
 - **Credentials stay out of the transcript.** Every field FOG's OpenAPI

@@ -603,6 +603,42 @@ test("delete: preview shows the record; the token deletes it with If-Match", asy
   assert.equal(deletes[0].headers["if-match"], fixture("host").headers.etag);
 });
 
+test("update and delete: If-Match is the body etag, or else the ETag header as received", async () => {
+  const host = fixture("host");
+  for (const [tool, method, args, done] of [
+    ["fog_update", "PATCH", { resource: "hosts", id: HOST.id, fields: { description: "two" } }, "host-updated"],
+    ["fog_delete", "DELETE", { resource: "hosts", id: HOST.id }, "deleted-204"],
+  ]) {
+    for (const [body, header, sent] of [
+      // Added by hand: no FOG sends the body field yet.
+      [{ etag: '"body"' }, 'W/"header-gzip"', '"body"'],
+      [{}, '"header"', '"header"'],
+      [{}, 'W/"header-gzip"', 'W/"header-gzip"'],
+    ]) {
+      const { call, calls } = await connect({
+        [`GET ${HOST_PATH}`]: { ...host, headers: { ...host.headers, etag: header }, body: { ...host.body, ...body } },
+        [`${method} ${HOST_PATH}`]: fixture(done),
+      });
+      const { json } = await call(tool, args);
+      assert.equal(json.preview.request.if_match, sent);
+      assert.equal((await call(tool, { ...args, confirm_token: json.confirm_token })).isError, false);
+      assert.equal(calls.find((c) => c.method === method).headers["if-match"], sent, `${tool} ${header}`);
+    }
+  }
+});
+
+test("delete: a record changed since the preview is a 412 that says so, and spends the token", async () => {
+  const { call, calls } = await connect({ [`GET ${HOST_PATH}`]: fixture("host"), [`DELETE ${HOST_PATH}`]: fixture("host-412") });
+  const args = { resource: "hosts", id: HOST.id };
+  const { json } = await call("fog_delete", args);
+  const again = { ...args, confirm_token: json.confirm_token };
+  const r = await call("fog_delete", again);
+  assert.equal(r.isError, true);
+  assert.match(r.text, /FogPreconditionFailedError: 412 .*not the one the preview showed.*Call again without confirm_token/);
+  assert.match((await call("fog_delete", again)).text, /confirm_token is unknown/);
+  assert.equal(calls.filter((c) => c.method === "DELETE").length, 1);
+});
+
 test("generic tools check the resource and operation against FOG's OpenAPI document", async () => {
   const { call, calls } = await connect();
   assert.match((await call("fog_list", { resource: "nosuchthing" })).text, /FOG has no resource "nosuchthing"\. Its resources are: .*hosts/);

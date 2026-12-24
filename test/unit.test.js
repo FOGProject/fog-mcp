@@ -4,6 +4,7 @@ import { loadConfig } from "../src/config.js";
 import { Catalog } from "../src/catalog.js";
 import { shape } from "../src/shape.js";
 import { ConfirmStore, signature, TTL_MS } from "../src/confirm.js";
+import { ifMatchTag } from "../src/etag.js";
 import { fixture } from "./helpers.js";
 
 async function catalogOf(name) {
@@ -134,4 +135,15 @@ test("catalog: an operation that takes no Idempotency-Key is known", async () =>
   const create = catalog.operation(await catalog.resource("webhooks"), "create");
   assert.equal(create.keyed, false, "FOG refuses an Idempotency-Key there");
   assert.equal(catalog.operation(await catalog.resource("hosts"), "create").keyed, true);
+});
+
+test("ifMatchTag: the body field wins, and the header is used as received", () => {
+  assert.equal(ifMatchTag({ etag: '"body"' }, 'W/"header-gzip"'), '"body"');
+  for (const header of ['"a"', 'W/"a"', '"a-gzip"', 'W/"a-gzip"']) {
+    assert.equal(ifMatchTag({ id: 1 }, header), header);
+  }
+  // A field that is not a tag never hides the header.
+  for (const etag of [null, "", 5]) assert.equal(ifMatchTag({ etag }, '"a"'), '"a"');
+  assert.equal(ifMatchTag({ id: 1 }, null), undefined);
+  assert.equal(ifMatchTag(null, undefined), undefined);
 });
