@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { loadConfig } from "../src/config.js";
 import { encodeFilter } from "../src/client.js";
 import { shape } from "../src/shape.js";
+import { ifMatchTag } from "../src/etag.js";
 import { ConfirmStore, signature, TTL_MS } from "../src/confirm.js";
 import { fixture } from "./helpers.js";
 
@@ -85,4 +86,15 @@ test("confirm: a token works once, for the same signature, before it expires", (
   now += TTL_MS;
   assert.equal(store.consume(t2, sig), null, "expired");
   assert.equal(store.consume(undefined, sig), null);
+});
+
+test("ifMatchTag: the body field wins, and the header is used as received", () => {
+  assert.equal(ifMatchTag({ etag: '"body"' }, 'W/"header-gzip"'), '"body"');
+  for (const header of ['"a"', 'W/"a"', '"a-gzip"', 'W/"a-gzip"']) {
+    assert.equal(ifMatchTag({ id: 1 }, header), header);
+  }
+  // A field that is not a tag never hides the header.
+  for (const etag of [null, "", 5]) assert.equal(ifMatchTag({ etag }, '"a"'), '"a"');
+  assert.equal(ifMatchTag({ id: 1 }, null), undefined);
+  assert.equal(ifMatchTag(null, undefined), undefined);
 });

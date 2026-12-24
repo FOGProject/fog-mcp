@@ -122,12 +122,12 @@ the resource list from FOG's OpenAPI document (`/api/v1/system/openapi`):
   refusal spends the token. A cancel is never resent: on a host or a group it
   acts on whatever task is active then, which may be a new one. After an
   unknown cancel outcome, call `fog_cancel_task` again for a fresh preview.
-- **Updates apply to what the preview showed.** The `fog_update` preview reads
-  the record's ETag, and the confirmed PATCH sends it as `If-Match`. If the
-  record changed after the preview, FOG refuses with 412 and nothing is
-  overwritten. Call `fog_update` again for a fresh preview. A few resources
-  (for example `webhook`) send no ETag. Their preview says `guarded: false`,
-  and their update is never resent.
+- **Updates and deletes apply to what the preview showed.** The preview reads
+  the record's ETag, and the confirmed call sends it as `If-Match`. If the
+  record changed after the preview, FOG refuses with 412, and nothing is
+  overwritten or deleted. Call the tool again for a fresh preview. A few
+  resources (for example `webhook`) send no ETag. Their preview says
+  `guarded: false`, and their update is never resent.
 - **Credentials stay out of the transcript.** Every field FOG's OpenAPI
   document marks `x-fog-sensitive`, and every field named like a credential
   (`ADPass`, `pass`, `token`, ...), is replaced with its length and a short
