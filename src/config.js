@@ -2,7 +2,7 @@
  * Reads the server configuration from the environment.
  *
  * FOG_URL   The FOG web root, for example https://fog.example.com/fog.
- *           A trailing /api/v1 is accepted and removed.
+ *           A trailing /api/v1 or /api/v2 is accepted and removed.
  * FOG_TOKEN A FOG API token (Users > API tab), sent as a Bearer token.
  *           FOG applies the token owner's roles and the token's scopes,
  *           so this server can do only what that user can do.
@@ -11,7 +11,7 @@
  */
 export function loadConfig(env = process.env) {
   const errors = [];
-  const url = (env.FOG_URL || "").trim().replace(/\/+$/, "").replace(/\/api\/v1$/, "");
+  const url = (env.FOG_URL || "").trim().replace(/\/+$/, "").replace(/\/api\/v[12]$/, "").replace(/\/+$/, "");
   const token = (env.FOG_TOKEN || "").trim();
 
   if (!url) errors.push("FOG_URL is not set (example: https://fog.example.com/fog).");
@@ -22,7 +22,8 @@ export function loadConfig(env = process.env) {
     try {
       parsed = new URL(url);
     } catch {
-      errors.push(`FOG_URL is not a valid URL: ${url}`);
+      // The value is not repeated: it can be the token, set in the wrong variable.
+      errors.push("FOG_URL is not a valid URL (example: https://fog.example.com/fog).");
     }
     if (parsed && parsed.protocol !== "https:" && parsed.protocol !== "http:") {
       errors.push(`FOG_URL must start with https:// (got ${parsed.protocol}).`);
@@ -35,5 +36,5 @@ export function loadConfig(env = process.env) {
     }
   }
 
-  return { errors, apiBase: url ? `${url}/api/v1` : "", token };
+  return { errors, url, token, allowHttp: env.FOG_ALLOW_HTTP === "1" };
 }

@@ -1,0 +1,14 @@
+{
+  "status": 409,
+  "headers": {
+    "fog-request-id": "9e15ac39464a236d00efb3bb3cc91716"
+  },
+  "body": {
+    "type": "https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#request.conflict",
+    "title": "Conflict",
+    "status": 409,
+    "detail": "Host has no active task to cancel",
+    "instance": "urn:fog:request:9e15ac39464a236d00efb3bb3cc91716",
+    "code": "request.conflict"
+  }
+}

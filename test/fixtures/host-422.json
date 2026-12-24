@@ -1,1 +1,26 @@
-{"type":"https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#validation.unknown_field","title":"Unknown field","status":422,"detail":"Unknown field(s) for host: primac","instance":"urn:fog:request:f3532e8c26a7b17498ac9bc36312a41e","code":"validation.unknown_field","error":"Unknown field(s) for host: primac","valid":["id","name","description","ip","imageID","building","createdTime","deployed","createdBy","useAD","ADDomain","ADOU","ADUser","printerLevel","kernelArgs","kernel","kernelDevice","init","pending","pingstatus","pingmethod","lastping","lastcheckin","archID","sbstate","sbstatetime","sbenrolled","sbenrollcert","sbenrollvia","biosexit","efiexit","enforce","tokenlock","tokenlocktime","agentFingerprint","agentNotAfter","agentVersion","agentDesiredVersion","agentUpdateRing","agentCheckin","agentUpdateState","authFailSince","authFailCode","authFailCount","authFailIP","softwareLevel","hardwareModelID","hardwareModelManual","siteScopeID","pluginItems"]}
+{
+  "status": 422,
+  "headers": {
+    "fog-request-id": "f71b029a481848b21def831679edafe0"
+  },
+  "body": {
+    "type": "https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#validation.failed",
+    "title": "Validation failed",
+    "status": 422,
+    "detail": "Some fields are not valid. The errors list names each one.",
+    "instance": "urn:fog:request:f71b029a481848b21def831679edafe0",
+    "code": "validation.failed",
+    "errors": [
+      {
+        "field": "imageID",
+        "code": "validation.unknown_field",
+        "message": "There is no such field."
+      },
+      {
+        "field": "id",
+        "code": "validation.invalid",
+        "message": "The server sets this field. It cannot be changed."
+      }
+    ]
+  }
+}

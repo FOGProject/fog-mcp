@@ -1,0 +1,14 @@
+{
+  "status": 404,
+  "headers": {
+    "fog-request-id": "0fed3389c51e2bc6149eea43642bf77f"
+  },
+  "body": {
+    "type": "https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#route.not_found",
+    "title": "Not found",
+    "status": 404,
+    "detail": "No such route.",
+    "instance": "urn:fog:request:0fed3389c51e2bc6149eea43642bf77f",
+    "code": "route.not_found"
+  }
+}

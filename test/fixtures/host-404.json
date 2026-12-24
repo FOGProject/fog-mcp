@@ -1,1 +1,14 @@
-{"type":"https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#class.not_found","title":"Not found","status":404,"detail":"No such host.","instance":"urn:fog:request:f8e5790d01963c3cd70a92b37089876b","code":"host.not_found","error":"No such host."}
+{
+  "status": 404,
+  "headers": {
+    "fog-request-id": "4abf7bc0979faed3914c69d2ab67c6f9"
+  },
+  "body": {
+    "type": "https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#class.not_found",
+    "title": "Not found",
+    "status": 404,
+    "detail": "No such host.",
+    "instance": "urn:fog:request:4abf7bc0979faed3914c69d2ab67c6f9",
+    "code": "host.not_found"
+  }
+}

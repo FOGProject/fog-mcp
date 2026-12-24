@@ -1,0 +1,52 @@
+{
+  "status": 200,
+  "headers": {
+    "fog-request-id": "040f1d2feaa7d2a5843d7872c4273598"
+  },
+  "body": {
+    "data": [
+      {
+        "id": 1,
+        "name": "DefaultMember",
+        "description": "Auto generated fog nfs group member",
+        "isMaster": true,
+        "storageGroupId": 1,
+        "isEnabled": true,
+        "isGraphEnabled": true,
+        "path": "/images",
+        "ftpPath": "/images/",
+        "bitrate": null,
+        "helloInterval": null,
+        "snapinPath": "/opt/fog/snapins",
+        "sslPath": "/opt/fog/pki/client",
+        "ip": "127.0.0.1",
+        "maxClients": 10,
+        "user": "fogproject",
+        "interface": "lo",
+        "bandwidth": 0,
+        "webroot": "/fog/",
+        "graphColor": null,
+        "sshPort": 0,
+        "ftpPort": 0,
+        "imagingBudget": 0,
+        "tlsPin": "",
+        "serveHttps": false,
+        "pullHttps": false,
+        "acceptUpload": false,
+        "isExternal": false,
+        "etag": "\"560cb34a5af9ddc6c8aac259620088de\""
+      }
+    ],
+    "page": {
+      "limit": 500,
+      "returned": 1,
+      "total": 1,
+      "nextCursor": null,
+      "prevCursor": null
+    },
+    "links": {
+      "next": null,
+      "prev": null
+    }
+  }
+}

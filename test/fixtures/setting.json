@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "headers": {
+    "etag": "\"ad32b5080bb4fc7d9923283903bead38\"",
+    "fog-request-id": "57847e80fc9e60b3edadf310e7f76692"
+  },
+  "body": {
+    "id": 55,
+    "name": "FOG_AD_DEFAULT_USER",
+    "description": "This setting defines the default value to populate the host's Active Directory user name value.",
+    "value": "",
+    "category": "Active Directory Defaults",
+    "etag": "\"ad32b5080bb4fc7d9923283903bead38\""
+  }
+}

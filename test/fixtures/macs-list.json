@@ -1,0 +1,32 @@
+{
+  "status": 200,
+  "headers": {
+    "fog-request-id": "a5f1b61164291c5044b3b1b80f846973"
+  },
+  "body": {
+    "data": [
+      {
+        "id": 1,
+        "hostId": 1,
+        "mac": "02:00:00:00:00:01",
+        "description": "",
+        "pending": false,
+        "primary": true,
+        "clientIgnore": false,
+        "imageIgnore": false,
+        "etag": "\"6b60fc9b58cc8231f25ef4d45e1fafaf\""
+      }
+    ],
+    "page": {
+      "limit": 20,
+      "returned": 1,
+      "total": 1,
+      "nextCursor": null,
+      "prevCursor": null
+    },
+    "links": {
+      "next": null,
+      "prev": null
+    }
+  }
+}

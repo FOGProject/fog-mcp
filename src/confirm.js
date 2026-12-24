@@ -27,7 +27,7 @@ export class ConfirmStore {
    * Issues a token for a signature. `kept` is state the preview saw and
    * the action needs, for example the record's ETag at preview time.
    */
-  issue(signature, kept = null) {
+  issue(signature, kept) {
     this._prune();
     const token = randomUUID();
     this.pending.set(token, { signature, kept, expires: this.now() + TTL_MS });

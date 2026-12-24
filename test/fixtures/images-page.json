@@ -1,0 +1,55 @@
+{
+  "status": 200,
+  "headers": {
+    "fog-request-id": "aade8970bd1ee34e9365755144f4f4ce"
+  },
+  "body": {
+    "data": [
+      {
+        "id": 1,
+        "name": "win11",
+        "description": "",
+        "path": "win11",
+        "createdTime": "2026-12-24T17:01:13Z",
+        "createdBy": "fog",
+        "building": 0,
+        "size": "",
+        "imageTypeId": 1,
+        "imagePartitionTypeId": 1,
+        "osId": 9,
+        "deployed": null,
+        "format": "partclone-gzip",
+        "magnet": "",
+        "protected": 0,
+        "compress": null,
+        "isEnabled": true,
+        "toReplicate": true,
+        "srvSize": 0,
+        "archId": null,
+        "sectorSize": null,
+        "generation": 0,
+        "allowRemotePull": false,
+        "archiveKeep": null,
+        "engine": "partclone",
+        "wimCompress": "max",
+        "cleanBootEntries": false,
+        "wimIndex": 1,
+        "wimAppliedBytes": 0,
+        "wimRecovery": false,
+        "etag": "\"927ee869c3015f6fd96974596a6ef7f8\"",
+        "storageGroupIds": []
+      }
+    ],
+    "page": {
+      "limit": 1,
+      "returned": 1,
+      "total": 2,
+      "nextCursor": "cRjNNpbueeOkLGLjzqJZeHsidiI6MSwicyI6ImlkIiwiayI6WzFdLCJkIjoibiJ9",
+      "prevCursor": null
+    },
+    "links": {
+      "next": "/fog/api/v2/images?limit=1&cursor=cRjNNpbueeOkLGLjzqJZeHsidiI6MSwicyI6ImlkIiwiayI6WzFdLCJkIjoibiJ9",
+      "prev": null
+    }
+  }
+}
