@@ -2,6 +2,7 @@ import { z } from "zod";
 import { encodeFilter, FogError } from "./client.js";
 import { shape, pick } from "./shape.js";
 import { signature, TTL_MS } from "./confirm.js";
+import { ifMatchTag } from "./etag.js";
 
 const HOST_ROW = [
   "id", "name", "description", "ip", "primac", "imageID", "imagename", "groups",
@@ -123,6 +124,10 @@ export function registerTools(server, { client, confirm, configErrors }) {
       return await maskedResult(await act(`fog-mcp-${token}`, entry.kept));
     } catch (e) {
       const unknown = !(e instanceof FogError) || e.status >= 500 || e.code === "idempotency.in_progress";
+      if (e.status === 412) {
+        throw new Error(`${e.message} The record is not the one the preview showed: it changed since, or an earlier attempt of this same call was saved. ` +
+          "Call again without confirm_token to see the record as it is now.");
+      }
       if (!unknown) throw e;
       if (!retrySafe(entry.kept)) {
         throw new Error(`${e.message} The outcome is unknown: FOG may or may not have acted. Check the current state; a new preview is needed to try again.`);
@@ -131,6 +136,17 @@ export function registerTools(server, { client, confirm, configErrors }) {
       throw new Error(`${e.message} The outcome is unknown: FOG may or may not have acted. Check, or retry with the same confirm_token, which repeats the same request.`);
     }
   };
+
+  /**
+   * A record, and the tag that ties a write to it (see ifMatchTag).
+   * identity: without compression no web server changes the ETag header.
+   * FOG 1.8.0 compares If-Match strongly, so a changed tag never matches there.
+   */
+  const readTagged = async (resource, id) => {
+    const { data, etag } = await client.requestWithEtag("GET", `/${resource}/${id}`, { headers: { "Accept-Encoding": "identity" } });
+    return { record: data, tag: ifMatchTag(data, etag) };
+  };
+  const ifMatch = (tag) => (tag ? { "If-Match": tag } : {});
 
   // Every tool answers with the configuration error until it is fixed,
   // so the client shows the cause instead of a startup crash.
@@ -442,23 +458,20 @@ export function registerTools(server, { client, confirm, configErrors }) {
   }, async ({ resource, id, fields, confirm_token }) => {
     await client.operation(resource, "PATCH", "/{r}/{id}");
     return confirmed({ tool: "update", resource, id, fields }, confirm_token, async (keep) => {
-      // identity: a web server that gzips the answer weakens the ETag to
-      // W/"..." (nginx does), and FOG's If-Match compares strongly, so a
-      // weak tag never matches. Uncompressed, the tag stays strong.
-      const { data: rec, etag } = await client.requestWithEtag("GET", `/${resource}/${id}`, { headers: { "Accept-Encoding": "identity" } });
+      const { record: rec, tag } = await readTagged(resource, id);
       // The PATCH applies only to the record the preview showed. A change
       // by someone else since, or a retry after a PATCH that landed, gets
       // FOG's 412 instead of a silent overwrite.
-      keep(etag);
+      keep(tag);
       const changes = Object.fromEntries(Object.keys(fields).map((k) => [k, { from: rec[k] ?? null, to: fields[k] }]));
-      const shown = { action: `Update ${resource} ${id} "${rec.name ?? ""}"`, changes, guarded: Boolean(etag) };
-      if (!etag) {
+      const shown = { action: `Update ${resource} ${id} "${rec.name ?? ""}"`, changes, guarded: Boolean(tag) };
+      if (!tag) {
         shown.warning = `FOG sent no ETag for this ${resource}, so the update is not tied to this preview: a change made after it would be overwritten.`;
       }
       return shown;
-    }, async (_key, etag) => ({
-      updated: await client.request("PATCH", `/${resource}/${id}`, { body: fields, headers: etag ? { "If-Match": etag } : {} }),
-    }), (etag) => Boolean(etag));
+    }, async (_key, tag) => ({
+      updated: await client.request("PATCH", `/${resource}/${id}`, { body: fields, headers: ifMatch(tag) }),
+    }), (tag) => Boolean(tag));
   });
 
   tool("fog_delete", {
@@ -468,11 +481,18 @@ export function registerTools(server, { client, confirm, configErrors }) {
     annotations: DESTROY,
   }, async ({ resource, id, confirm_token }) => {
     await client.operation(resource, "DELETE", "/{r}/{id}");
-    return confirmed({ tool: "delete", resource, id }, confirm_token, async () => ({
-      action: `Delete ${resource} ${id}`,
-      record: await client.request("GET", `/${resource}/${id}`),
-    }), async () => {
-      await client.request("DELETE", `/${resource}/${id}`);
+    return confirmed({ tool: "delete", resource, id }, confirm_token, async (keep) => {
+      const { record, tag } = await readTagged(resource, id);
+      // The DELETE removes only the record the preview showed: FOG answers
+      // 412 when someone changed it since.
+      keep(tag);
+      const shown = { action: `Delete ${resource} ${id}`, record, guarded: Boolean(tag) };
+      if (!tag) {
+        shown.warning = `FOG sent no ETag for this ${resource}, so the delete is not tied to this preview: it also removes a change made after it.`;
+      }
+      return shown;
+    }, async (_key, tag) => {
+      await client.request("DELETE", `/${resource}/${id}`, { headers: ifMatch(tag) });
       return { deleted: true, resource, id };
     });
   });

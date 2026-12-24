@@ -335,6 +335,57 @@ test("update: the PATCH carries the ETag the preview saw, also on a retry", asyn
   assert.equal(read.headers["Accept-Encoding"], "identity");
 });
 
+/** Both tools that send If-Match: [tool, method, arguments]. */
+const GUARDED = [
+  ["fog_update", "PATCH", { resource: "host", id: 105, fields: { description: "x" } }],
+  ["fog_delete", "DELETE", { resource: "host", id: 105 }],
+];
+
+test("update and delete: If-Match is the body etag, or else the ETag header as received", async () => {
+  for (const [tool, method, args] of GUARDED) {
+    for (const [body, header, sent] of [
+      [{ etag: '"body"' }, 'W/"header-gzip"', '"body"'],
+      [{}, '"header"', '"header"'],
+      [{}, 'W/"header-gzip"', 'W/"header-gzip"'],
+    ]) {
+      const { call, calls } = await connect({
+        "GET /host/105": { status: 200, body: { ...fixture("host-105"), ...body }, headers: { ETag: header } },
+        [`${method} /host/105`]: { status: 200, body: {} },
+      });
+      const { json } = await call(tool, args);
+      assert.equal(json.preview.guarded, true);
+      assert.equal((await call(tool, { ...args, confirm_token: json.confirm_token })).isError, false);
+      assert.equal(calls.find((c) => c.method === method).headers["If-Match"], sent, `${tool} ${header}`);
+    }
+  }
+});
+
+test("delete: a record changed since the preview is a 412 that says so, and spends the token", async () => {
+  const { call, calls } = await connect({
+    "GET /host/105": { status: 200, body: fixture("host-105"), headers: { ETag: '"a"' } },
+    // Body: Route::_requirePrecondition() in FOG 1.8.1 (Route.php:10997).
+    "DELETE /host/105": { status: 412, body: { error: "The object changed since you read it. Read it again and retry the change.", code: "request.precondition_failed" } },
+  });
+  const args = { resource: "host", id: 105 };
+  const { json } = await call("fog_delete", args);
+  const again = { ...args, confirm_token: json.confirm_token };
+  const r = await call("fog_delete", again);
+  assert.equal(r.isError, true);
+  assert.match(r.text, /FOG 412 request\.precondition_failed.*not the one the preview showed.*Call again without confirm_token/);
+  assert.match((await call("fog_delete", again)).text, /confirm_token is unknown/);
+  assert.equal(calls.filter((c) => c.method === "DELETE").length, 1);
+});
+
+test("delete: with no ETag the preview warns, and no If-Match is sent", async () => {
+  const { call, calls } = await connect({ "GET /host/105": fixture("host-105"), "DELETE /host/105": { status: 200, body: {} } });
+  const args = { resource: "host", id: 105 };
+  const { json } = await call("fog_delete", args);
+  assert.equal(json.preview.guarded, false);
+  assert.match(json.preview.warning, /not tied to this preview/);
+  await call("fog_delete", { ...args, confirm_token: json.confirm_token });
+  assert.equal(calls.find((c) => c.method === "DELETE").headers["If-Match"], undefined);
+});
+
 test("update: FOG's 412 for a record changed since the preview spends the token", async () => {
   const { call } = await connect({
     "GET /host/105": { status: 200, body: fixture("host-105"), headers: { ETag: '"a"' } },
