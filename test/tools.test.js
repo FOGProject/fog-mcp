@@ -253,9 +253,14 @@ test("update: a change after the preview is a 412 with a clear message", async (
   assert.match(r.text, /FogPreconditionFailedError: 412 .*not the one the preview showed.*Call again without confirm_token/);
 });
 
+/** The host with only these tags: a FOG with the body etag sends both, an older one the header. */
+function tagged({ header, body } = {}) {
+  const { headers: { etag: _h, ...headers }, body: { etag: _b, ...record }, status } = fixture("host");
+  return { status, headers: { ...headers, ...(header && { etag: header }) }, body: { ...record, ...(body && { etag: body }) } };
+}
+
 test("update: a record without an ETag says so, and is not resent", async () => {
-  const { etag: _, ...headers } = fixture("host").headers;
-  const { call, calls } = await connect({ [`GET ${HOST_PATH}`]: { ...fixture("host"), headers }, [`PATCH ${HOST_PATH}`]: DROP });
+  const { call, calls } = await connect({ [`GET ${HOST_PATH}`]: tagged(), [`PATCH ${HOST_PATH}`]: DROP });
   const args = { resource: "hosts", id: HOST.id, fields: { description: "two" } };
   const { json } = await call("fog_update", args);
   assert.equal(json.preview.guarded, false);
@@ -604,25 +609,23 @@ test("delete: preview shows the record; the token deletes it with If-Match", asy
 });
 
 test("update and delete: If-Match is the body etag, or else the ETag header as received", async () => {
-  const host = fixture("host");
   for (const [tool, method, args, done] of [
     ["fog_update", "PATCH", { resource: "hosts", id: HOST.id, fields: { description: "two" } }, "host-updated"],
     ["fog_delete", "DELETE", { resource: "hosts", id: HOST.id }, "deleted-204"],
   ]) {
-    for (const [body, header, sent] of [
-      // Added by hand: no FOG sends the body field yet.
-      [{ etag: '"body"' }, 'W/"header-gzip"', '"body"'],
-      [{}, '"header"', '"header"'],
-      [{}, 'W/"header-gzip"', 'W/"header-gzip"'],
+    for (const [tags, sent] of [
+      [{ body: '"body"', header: 'W/"header-gzip"' }, '"body"'],
+      [{ header: '"header"' }, '"header"'],
+      [{ header: 'W/"header-gzip"' }, 'W/"header-gzip"'],
     ]) {
       const { call, calls } = await connect({
-        [`GET ${HOST_PATH}`]: { ...host, headers: { ...host.headers, etag: header }, body: { ...host.body, ...body } },
+        [`GET ${HOST_PATH}`]: tagged(tags),
         [`${method} ${HOST_PATH}`]: fixture(done),
       });
       const { json } = await call(tool, args);
       assert.equal(json.preview.request.if_match, sent);
       assert.equal((await call(tool, { ...args, confirm_token: json.confirm_token })).isError, false);
-      assert.equal(calls.find((c) => c.method === method).headers["if-match"], sent, `${tool} ${header}`);
+      assert.equal(calls.find((c) => c.method === method).headers["if-match"], sent, `${tool} ${sent}`);
     }
   }
 });
