@@ -241,7 +241,10 @@ export class Catalog {
     if (this.resources.has(name)) return this.resources.get(name);
     const noun = name.toLowerCase();
     const all = [...this.resources.values()];
-    return all.find((r) => r.noun.toLowerCase() === noun) ||
+    // More than one resource can have a noun: /remote-export/hosts is a view of
+    // the hosts, with a list only. The name means the one that has each record.
+    const same = all.filter((r) => r.noun.toLowerCase() === noun);
+    return same.find((r) => r.operations.some((o) => o.kind === "get")) || same[0] ||
       // The noun of a plugin resource starts with Ext; version 1 has no prefix.
       all.find((r) => r.name.startsWith("ext/") && r.noun.toLowerCase() === `ext${noun}`);
   }

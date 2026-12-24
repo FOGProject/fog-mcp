@@ -130,6 +130,17 @@ test("catalog: fields, filters and sorts of a resource", async () => {
   assert.ok(!catalog.sorts(hosts).some((s) => s.startsWith("-")));
 });
 
+test("catalog: a version 1 name means the resource that has each record, not a view of it", async () => {
+  const { body } = fixture("openapi");
+  // Added by hand, as FOG serves it: the export is before /hosts, with the same noun.
+  const view = { get: { ...body.paths["/hosts"].get, operationId: "Host_PeerExport" } };
+  const doc = { ...body, paths: { "/remote-export/hosts": view, ...body.paths } };
+  const catalog = new Catalog({ request: async () => ({ data: doc }) });
+  await catalog.load();
+  assert.equal((await catalog.resource("host")).name, "hosts");
+  assert.equal((await catalog.resource("remote-export/hosts")).name, "remote-export/hosts");
+});
+
 test("catalog: an operation that takes no Idempotency-Key is known", async () => {
   const catalog = await catalogOf("openapi");
   const create = catalog.operation(await catalog.resource("webhooks"), "create");
