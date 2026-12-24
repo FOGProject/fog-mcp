@@ -5,7 +5,7 @@ import { Catalog } from "../src/catalog.js";
 import { shape } from "../src/shape.js";
 import { ConfirmStore, signature, TTL_MS } from "../src/confirm.js";
 import { ifMatchTag } from "../src/etag.js";
-import { fixture } from "./helpers.js";
+import { keylessDocument, fixture } from "./helpers.js";
 
 async function catalogOf(name) {
   const catalog = new Catalog({ request: async () => ({ data: fixture(name).body }) });
@@ -142,9 +142,12 @@ test("catalog: a version 1 name means the resource that has each record, not a v
 });
 
 test("catalog: an operation that takes no Idempotency-Key is known", async () => {
+  const create = async (catalog) => catalog.operation(await catalog.resource("webhooks"), "create");
+  const older = new Catalog({ request: async () => ({ data: keylessDocument().body }) });
+  await older.load();
+  assert.equal((await create(older)).keyed, false, "an older FOG refuses an Idempotency-Key there");
   const catalog = await catalogOf("openapi");
-  const create = catalog.operation(await catalog.resource("webhooks"), "create");
-  assert.equal(create.keyed, false, "FOG refuses an Idempotency-Key there");
+  assert.equal((await create(catalog)).keyed, true);
   assert.equal(catalog.operation(await catalog.resource("hosts"), "create").keyed, true);
 });
 

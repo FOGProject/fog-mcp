@@ -1,15 +1,15 @@
 {
   "status": 412,
   "headers": {
-    "etag": "\"d3723c51437389f58fa51f40224a850b\"",
-    "fog-request-id": "ebdb09172ee3cb87b97f98179881efaa"
+    "etag": "\"04c165325f6fac00f3d1d1527fd71b0a\"",
+    "fog-request-id": "a72e37aa484af941b528299103563071"
   },
   "body": {
     "type": "https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#request.precondition_failed",
     "title": "The object changed since you read it",
     "status": 412,
-    "detail": "The object changed since you read it. Read it again and retry the change.",
-    "instance": "urn:fog:request:ebdb09172ee3cb87b97f98179881efaa",
+    "detail": "The object changed since you read it, or the If-Match is not a strong tag. Read it again and send the value of its etag field.",
+    "instance": "urn:fog:request:a72e37aa484af941b528299103563071",
     "code": "request.precondition_failed"
   }
 }

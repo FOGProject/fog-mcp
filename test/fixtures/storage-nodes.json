@@ -1,7 +1,7 @@
 {
   "status": 200,
   "headers": {
-    "fog-request-id": "c86f4b21afc62997065b9b510d246148"
+    "fog-request-id": "040f1d2feaa7d2a5843d7872c4273598"
   },
   "body": {
     "data": [
@@ -33,7 +33,8 @@
         "serveHttps": false,
         "pullHttps": false,
         "acceptUpload": false,
-        "isExternal": false
+        "isExternal": false,
+        "etag": "\"560cb34a5af9ddc6c8aac259620088de\""
       }
     ],
     "page": {

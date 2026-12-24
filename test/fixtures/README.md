@@ -5,10 +5,10 @@ Each file is an answer of a real FOG server, as `{ status, headers, body }`.
 sends the requests and writes the files, so it is the list of which request
 made which file.
 
-They were captured on 2026-12-23 through `/fog/api/v2`, from the scratch FOG
+They were captured on 2026-12-24 through `/fog/api/v2`, from the scratch FOG
 of [FOGProject/fog-sdk](https://github.com/FOGProject/fog-sdk)
 (`ci/scratch-fog`) with the location and ldap plugins installed. It ran
-FOGProject/fogproject commit `ad2113a4488127c57421d491684d091638ec6c86`
+FOGProject/fogproject commit `2aabb1d03eb6e0a02aad617041243ad7f5962fd7`
 (branch `working-1.9`).
 
 These files are not a plain copy:

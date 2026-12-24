@@ -1,12 +1,12 @@
 {
   "status": 201,
   "headers": {
-    "fog-request-id": "f7972c25f8d37d260405f1a765f56ca6",
+    "fog-request-id": "2af9bc8da12e55ed5529d707027282c5",
     "cache-control": "no-store"
   },
   "body": {
     "id": 1,
-    "expiresTime": "2026-12-23T11:24:28Z",
+    "expiresTime": "2026-12-24T18:01:14Z",
     "pin": "example-pin"
   }
 }

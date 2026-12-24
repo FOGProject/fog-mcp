@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_REQUEST_TIMEOUT_MSEC } from "@modelcontextprotocol/sdk/shared/protocol.js";
 import { CALL_MS } from "../src/index.js";
-import { connect, fixture, DROP, HANG, TOKEN } from "./helpers.js";
+import { keylessDocument, connect, fixture, DROP, HANG, TOKEN } from "./helpers.js";
 
 const HOST = fixture("host").body;
 const HOST_PATH = `/hosts/${HOST.id}`;
@@ -175,7 +175,7 @@ test("create: a one-time secret is announced in the preview and shown once, afte
     assert.ok(!again.text.includes(secret), resource);
     const posts = calls.filter((c) => c.method === "POST");
     assert.equal(posts.length, 1);
-    assert.equal(posts[0].headers["idempotency-key"], undefined, "FOG refuses the key on such an operation");
+    assert.equal(posts[0].headers["idempotency-key"], `fog-mcp-${json.confirm_token}`);
   }
 });
 
@@ -219,13 +219,29 @@ test("a credential in a write is masked where the document marks it, a plugin's 
 });
 
 test("create: a call that takes no Idempotency-Key is not resent when its answer is lost", async () => {
-  const { call, calls } = await connect({ "POST /webhooks": DROP });
+  const { call, calls } = await connect({ "GET /openapi": keylessDocument, "POST /webhooks": DROP });
   const args = { resource: "webhooks", fields: { name: "fixture" } };
   const { json } = await call("fog_create", args);
   const again = { ...args, confirm_token: json.confirm_token };
   assert.match((await call("fog_create", again)).text, /outcome is unknown.*a new preview is needed/);
   assert.match((await call("fog_create", again)).text, /confirm_token is unknown, used/);
-  assert.equal(calls.filter((c) => c.method === "POST").length, 1);
+  const posts = calls.filter((c) => c.method === "POST");
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].headers["idempotency-key"], undefined, "this FOG refuses the key");
+});
+
+test("create: a retry of a lost one-time secret sends the same key, and shows the secret", async () => {
+  let attempts = 0;
+  const { call, calls } = await connect({ "POST /webhooks": () => (++attempts < 4 ? DROP : fixture("webhook-created")) });
+  const args = { resource: "webhooks", fields: { name: "fixture" } };
+  const { json } = await call("fog_create", args);
+  const again = { ...args, confirm_token: json.confirm_token };
+  let r = await call("fog_create", again);
+  assert.match(r.text, /outcome is unknown.*retry with the same confirm_token/);
+  while (r.isError && attempts < 4) r = await call("fog_create", again);
+  assert.equal(r.json.created.secret, fixture("webhook-created").body.secret);
+  const keys = new Set(calls.filter((c) => c.method === "POST").map((c) => c.headers["idempotency-key"]));
+  assert.deepEqual([...keys], [`fog-mcp-${json.confirm_token}`]);
 });
 
 test("update: the preview shows each field's current and new value; the token patches once with If-Match", async () => {

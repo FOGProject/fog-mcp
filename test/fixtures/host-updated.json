@@ -1,8 +1,8 @@
 {
   "status": 200,
   "headers": {
-    "etag": "\"d3723c51437389f58fa51f40224a850b\"",
-    "fog-request-id": "b5ed0c06be5957ac813038ed62a8046c"
+    "etag": "\"04c165325f6fac00f3d1d1527fd71b0a\"",
+    "fog-request-id": "c6f24956c130fbf948533e1693f1685d"
   },
   "body": {
     "id": 1,
@@ -11,7 +11,7 @@
     "ip": "192.0.2.10",
     "imageId": 1,
     "building": 0,
-    "createdTime": "2026-12-23T10:24:27Z",
+    "createdTime": "2026-12-24T17:01:13Z",
     "deployed": null,
     "createdBy": "fog",
     "useAd": false,
@@ -54,6 +54,7 @@
     "hardwareModelId": null,
     "hardwareModelManual": false,
     "siteScopeId": null,
+    "etag": "\"04c165325f6fac00f3d1d1527fd71b0a\"",
     "macs": [
       "02:00:00:00:00:01"
     ],

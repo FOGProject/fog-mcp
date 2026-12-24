@@ -140,7 +140,8 @@ any other name the answer lists the names that work.
   token stays valid. A retry with the same token sends the same key, so FOG
   answers it with its stored result instead of making a second task. Any other
   4xx refusal spends the token. After an unknown outcome of a cancel, or of a create
-  that takes no key, the token is spent: ask for a new preview.
+  that takes no key (a webhook, a boot PIN or an agent token on a FOG 1.9 Beta before
+  1.9.0-beta.1897), the token is spent: ask for a new preview.
 - **Updates and deletes apply to what the preview showed.** The preview reads
   the record's ETag, and the confirmed call sends it as `If-Match`. If the
   record changed after the preview, FOG refuses with 412, and nothing is
@@ -184,7 +185,7 @@ FOG_URL=... FOG_TOKEN=... node scripts/live-confirm.js <host-id>   # LAB ONLY: q
 All requests go through the TypeScript SDK, `@fogproject/sdk`. It is not on npm
 yet, so `vendor/fogproject-sdk-0.1.0-preview.1.tgz` is a copy, built from
 [FOGProject/fog-sdk](https://github.com/FOGProject/fog-sdk) commit
-`6b708ccc3773e6b04ee76e6963a06dcba9bdb4c6` (branch `dev`). To rebuild it:
+`15007a3a7a09b9d5633e2a59e6b41b87dc21e061` (branch `dev`). To rebuild it:
 
 ```sh
 cd fog-sdk/typescript

@@ -61,6 +61,16 @@ export async function fakeFog(routes) {
   return { url: `http://127.0.0.1:${server.address().port}/fog`, calls };
 }
 
+/** The document of a FOG 1.9 Beta before fogproject#3638, where a new webhook takes no Idempotency-Key. */
+export function keylessDocument() {
+  const doc = fixture("openapi");
+  const { post } = doc.body.paths["/webhooks"];
+  const kept = post.parameters.filter((p) => !/idempotency-?key/i.test(p.$ref ?? p.name));
+  if (kept.length === post.parameters.length) throw new Error("The fixture has no Idempotency-Key to remove.");
+  post.parameters = kept;
+  return doc;
+}
+
 export const BASE_ROUTES = {
   "GET /openapi": () => fixture("openapi"),
   "GET /server-information": () => fixture("server-information"),

@@ -1,7 +1,7 @@
 {
   "status": 201,
   "headers": {
-    "fog-request-id": "c1205bb67f7d312c28888f93eb7f8b2c",
+    "fog-request-id": "282d8e6cf890a4b801d27da090b4d5f6",
     "location": "/fog/api/v2/webhooks/1",
     "cache-control": "no-store"
   },
@@ -17,9 +17,10 @@
     "paused": false,
     "deadCount": 0,
     "prevSecretExpires": null,
-    "createdTime": "2026-12-23T10:24:28Z",
+    "createdTime": "2026-12-24T17:01:14Z",
     "createdBy": "fog",
     "apiVersion": "v2",
+    "etag": "\"1cdbc4d94da86c871d9ed4654e871d4b\"",
     "secret": "example-secret"
   }
 }

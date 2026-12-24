@@ -1,20 +1,20 @@
 {
   "status": 422,
   "headers": {
-    "fog-request-id": "52094bd8e5caa51ced415b023498a3d0"
+    "fog-request-id": "52788671598cfe6b254cae22ae359a20"
   },
   "body": {
     "type": "https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#validation.unknown_field",
     "title": "Unknown field",
     "status": 422,
-    "detail": "fields: primac is not one of: id, name, description, ip, imageId, building, createdTime, deployed, createdBy, useAd, adDomain, adOu, adUser, printerLevel, kernelArgs, kernel, kernelDevice, init, pending, pingStatus, pingMethod, lastPing, lastCheckin, archId, sbState, sbStateTime, sbEnrolled, sbEnrollCert, sbEnrollVia, biosExit, efiExit, enforce, tokenLock, tokenLockTime, agentFingerprint, agentNotAfter, agentVersion, agentDesiredVersion, agentUpdateRing, agentCheckin, agentUpdateState, authFailSince, authFailCode, authFailCount, authFailIp, softwareLevel, hardwareModelId, hardwareModelManual, siteScopeId, macs, snapinIds, printerIds, moduleIds, groupIds",
-    "instance": "urn:fog:request:52094bd8e5caa51ced415b023498a3d0",
+    "detail": "fields: primac is not one of: id, name, description, ip, imageId, building, createdTime, deployed, createdBy, useAd, adDomain, adOu, adUser, printerLevel, kernelArgs, kernel, kernelDevice, init, pending, pingStatus, pingMethod, lastPing, lastCheckin, archId, sbState, sbStateTime, sbEnrolled, sbEnrollCert, sbEnrollVia, biosExit, efiExit, enforce, tokenLock, tokenLockTime, agentFingerprint, agentNotAfter, agentVersion, agentDesiredVersion, agentUpdateRing, agentCheckin, agentUpdateState, authFailSince, authFailCode, authFailCount, authFailIp, softwareLevel, hardwareModelId, hardwareModelManual, siteScopeId, etag, macs, snapinIds, printerIds, moduleIds, groupIds",
+    "instance": "urn:fog:request:52788671598cfe6b254cae22ae359a20",
     "code": "validation.unknown_field",
     "errors": [
       {
         "field": "fields",
         "code": "validation.unknown_field",
-        "message": "primac is not one of: id, name, description, ip, imageId, building, createdTime, deployed, createdBy, useAd, adDomain, adOu, adUser, printerLevel, kernelArgs, kernel, kernelDevice, init, pending, pingStatus, pingMethod, lastPing, lastCheckin, archId, sbState, sbStateTime, sbEnrolled, sbEnrollCert, sbEnrollVia, biosExit, efiExit, enforce, tokenLock, tokenLockTime, agentFingerprint, agentNotAfter, agentVersion, agentDesiredVersion, agentUpdateRing, agentCheckin, agentUpdateState, authFailSince, authFailCode, authFailCount, authFailIp, softwareLevel, hardwareModelId, hardwareModelManual, siteScopeId, macs, snapinIds, printerIds, moduleIds, groupIds"
+        "message": "primac is not one of: id, name, description, ip, imageId, building, createdTime, deployed, createdBy, useAd, adDomain, adOu, adUser, printerLevel, kernelArgs, kernel, kernelDevice, init, pending, pingStatus, pingMethod, lastPing, lastCheckin, archId, sbState, sbStateTime, sbEnrolled, sbEnrollCert, sbEnrollVia, biosExit, efiExit, enforce, tokenLock, tokenLockTime, agentFingerprint, agentNotAfter, agentVersion, agentDesiredVersion, agentUpdateRing, agentCheckin, agentUpdateState, authFailSince, authFailCode, authFailCount, authFailIp, softwareLevel, hardwareModelId, hardwareModelManual, siteScopeId, etag, macs, snapinIds, printerIds, moduleIds, groupIds"
       }
     ]
   }
