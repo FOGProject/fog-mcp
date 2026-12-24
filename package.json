@@ -15,7 +15,6 @@
     "node": ">=20.18.1"
   },
   "scripts": {
-    "prepare": "node -e 0",
     "test": "node --test test/*.test.js",
     "test:live": "node --test test/live/*.test.js"
   },
@@ -24,11 +23,8 @@
     "url": "git+https://github.com/FOGProject/fog-mcp.git"
   },
   "dependencies": {
-    "@fogproject/sdk": "file:vendor/fogproject-sdk-0.1.0-preview.1.tgz",
+    "@fogproject/sdk": "0.1.0-preview.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^4.6.7"
-  },
-  "bundleDependencies": [
-    "@fogproject/sdk"
-  ]
+  }
 }

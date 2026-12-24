@@ -180,28 +180,14 @@ FOG_URL=... FOG_TOKEN=... node scripts/smoke.js <host-name>        # read-only, 
 FOG_URL=... FOG_TOKEN=... node scripts/live-confirm.js <host-id>   # LAB ONLY: queues and cancels a task
 ```
 
-### The SDK in `vendor/`
+### The SDK
 
-All requests go through the TypeScript SDK, `@fogproject/sdk`. It is not on npm
-yet, so `vendor/fogproject-sdk-0.1.0-preview.1.tgz` is a copy, built from
-[FOGProject/fog-sdk](https://github.com/FOGProject/fog-sdk) commit
-`15007a3a7a09b9d5633e2a59e6b41b87dc21e061` (branch `dev`). To rebuild it:
-
-```sh
-cd fog-sdk/typescript
-git checkout <commit>
-npm ci
-npm pack
-cp fogproject-sdk-*.tgz <fog-mcp>/vendor/
-cd <fog-mcp> && npm install ./vendor/fogproject-sdk-<version>.tgz
-```
-
-Then write the new commit here. `bundleDependencies` and the empty `prepare`
-script in `package.json` put the copy into an install from GitHub: without them
-npm does not find it there.
-
-When the SDK is on npm, its version replaces the copy: set the dependency to
-that version, and remove `vendor/`, `bundleDependencies` and `prepare`.
+All requests go through the TypeScript SDK,
+[`@fogproject/sdk`](https://www.npmjs.com/package/@fogproject/sdk). `package.json`
+names one exact version, because the SDK is a preview and a new version can
+change a name. To use a new version, run
+`npm install --save-exact @fogproject/sdk@<version>`, then `npm test` and
+`npm run test:live`.
 
 ## License
 
