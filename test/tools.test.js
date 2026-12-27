@@ -329,9 +329,9 @@ function widgets() {
     codes: { type: "array", items: { type: "string", format: "password" } },
   } };
   const { paths } = doc.body;
-  for (const [path, item] of Object.entries(paths).filter(([p]) => p.startsWith("/ext/locations"))) {
-    paths[path.replace("locations", "widgets")] = JSON.parse(JSON.stringify(item)
-      .replaceAll("ExtLocation_", "ExtWidget_").replace(/schemas\/ExtLocation(Create|Patch|Replace)?"/g, 'schemas/ExtWidget"'));
+  for (const [path, item] of Object.entries(paths).filter(([p]) => p.startsWith("/ext/subnet-groups"))) {
+    paths[path.replace("subnet-groups", "widgets")] = JSON.parse(JSON.stringify(item)
+      .replaceAll("ExtSubnetGroup_", "ExtWidget_").replace(/schemas\/ExtSubnetGroup(Create|Patch|Replace)?"/g, 'schemas/ExtWidget"'));
   }
   return {
     "GET /openapi": doc,
@@ -668,21 +668,21 @@ test("generic tools check the resource and operation against FOG's OpenAPI docum
 
 test("fog_resources: a plugin resource is listed with its fields and filters", async () => {
   const { call } = await connect();
-  assert.ok((await call("fog_resources")).json.resources.includes("ext/locations"));
-  const { json } = await call("fog_resources", { resource: "ext/locations" });
-  assert.ok(json.operations.some((o) => o.startsWith("POST /ext/locations [location.create]")));
-  assert.equal(json.fields.storageGroupId, "integer, required to create");
+  assert.ok((await call("fog_resources")).json.resources.includes("ext/subnet-groups"));
+  const { json } = await call("fog_resources", { resource: "ext/subnet-groups" });
+  assert.ok(json.operations.some((o) => o.startsWith("POST /ext/subnet-groups [subnetgroup.create]")));
+  assert.equal(json.fields.groupId, "integer, required to create");
   assert.match(json.filters.name, /like/);
   assert.ok(json.sorts.includes("name"));
 });
 
 test("a plugin resource takes the generic tools", async () => {
-  const created = fixture("location-created");
-  const { call, calls } = await connect({ "POST /ext/locations": created });
-  const args = { resource: "ext/locations", fields: { name: "lab", storageGroupId: 1 } };
+  const created = fixture("subnetgroup-created");
+  const { call, calls } = await connect({ "POST /ext/subnet-groups": created });
+  const args = { resource: "ext/subnet-groups", fields: { name: "lab", groupId: 1, subnets: "192.0.2.0/24" } };
   const { json } = await call("fog_create", args);
   assert.equal((await call("fog_create", { ...args, confirm_token: json.confirm_token })).json.created.id, created.body.id);
-  assert.equal(calls.at(-1).fullPath, "/fog/api/v2/ext/locations");
+  assert.equal(calls.at(-1).fullPath, "/fog/api/v2/ext/subnet-groups");
 });
 
 test("fog_list sends its query and pages by cursor", async () => {

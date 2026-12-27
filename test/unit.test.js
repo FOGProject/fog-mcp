@@ -95,12 +95,12 @@ test("confirm: a token works once, for the same signature, before it expires", (
 test("catalog: resources, plugin resources and version 1 names come from the document", async () => {
   const catalog = await catalogOf("openapi");
   assert.ok(catalog.names().includes("hosts"));
-  assert.ok(catalog.names().includes("ext/locations"));
+  assert.ok(catalog.names().includes("ext/subnet-groups"));
   assert.ok(!catalog.names().includes("openapi"), "a document of the server is not a list of records");
   assert.equal((await catalog.resource("host")).name, "hosts");
   assert.equal((await catalog.resource("multicastsession")).name, "multicast-sessions");
   assert.equal((await catalog.resource("/hosts/")).name, "hosts");
-  assert.equal((await catalog.resource("location")).name, "ext/locations");
+  assert.equal((await catalog.resource("subnetgroup")).name, "ext/subnet-groups");
   await assert.rejects(catalog.resource("os"), /no resource "os"\. Its resources are: .*hosts, /);
 });
 
@@ -109,10 +109,10 @@ test("catalog: a plugin installed later is found after a minute", async () => {
   const without = { ...doc, paths: Object.fromEntries(Object.entries(doc.paths).filter(([p]) => !p.startsWith("/ext/"))) };
   const answers = [without, doc];
   const catalog = new Catalog({ request: async () => ({ data: answers.shift() }) });
-  await assert.rejects(catalog.resource("ext/locations"), /no resource/);
+  await assert.rejects(catalog.resource("ext/subnet-groups"), /no resource/);
   assert.equal(answers.length, 1, "not read again at once");
   catalog.readAt = 0;
-  assert.equal((await catalog.resource("ext/locations")).name, "ext/locations");
+  assert.equal((await catalog.resource("ext/subnet-groups")).name, "ext/subnet-groups");
 });
 
 test("catalog: fields, filters and sorts of a resource", async () => {

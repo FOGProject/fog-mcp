@@ -435,7 +435,8 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
     annotations: DESTROY,
   }, async ({ target, id, confirm_token }, options) => {
     const resource = await catalog.resource(target, options);
-    const op = catalog.action(resource, /^actions\/cancel(-|$)/, "cancel",
+    // Task cancels only: images have actions/cancel-engine-change.
+    const op = catalog.action(resource, /^actions\/cancel(-tasks?)?$/, "cancel",
       resource.name === "scheduled-tasks" ? " To cancel a scheduled task, delete it with fog_delete." : "");
     return confirmed({ tool: "cancel_task", target: resource.name, id }, confirm_token, op, async () => {
       const { data: rec } = await fog.resource(resource.path).get(id, options);
