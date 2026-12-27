@@ -2,9 +2,9 @@
 
 ## 0.2.0-preview.1
 
-fog-mcp now uses FOG's REST API v2 on FOG 1.9, through the FOG TypeScript SDK. API
-v2 is a preview: a name in it can still change. FOG 1.8 has no API v2: there
-fog-mcp keeps the v1 tools of 0.1.0.
+fog-mcp now uses FOG's REST API v2 on FOG 1.9, through the FOG TypeScript SDK
+1.0.0. API v2 is stable. FOG 1.8 has no API v2: there fog-mcp keeps the v1 tools
+of 0.1.0.
 
 ### Needs
 

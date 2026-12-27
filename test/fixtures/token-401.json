@@ -1,7 +1,7 @@
 {
   "status": 401,
   "headers": {
-    "fog-request-id": "416cef219c966ebadfeec009a9cf6857",
+    "fog-request-id": "0aa492e4dab65611e8c4073bf8d35783",
     "www-authenticate": "Bearer error=\"invalid_token\", error_description=\"The access token is not valid\""
   },
   "body": {
@@ -9,7 +9,7 @@
     "title": "The token is not valid",
     "status": 401,
     "detail": "The bearer token is not valid.",
-    "instance": "urn:fog:request:416cef219c966ebadfeec009a9cf6857",
+    "instance": "urn:fog:request:0aa492e4dab65611e8c4073bf8d35783",
     "code": "auth.token_invalid"
   }
 }

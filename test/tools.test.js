@@ -205,7 +205,7 @@ test("delete: a boot PIN and an agent token go without If-Match", async () => {
 test("a credential in a write is masked where the document marks it, a plugin's too", async () => {
   const { call } = await connect({ [`GET ${HOST_PATH}`]: fixture("host") });
   for (const [resource, ...names] of [
-    ["hosts", "adPass", "adPassLegacy", "productKey"], ["storage-nodes", "pass", "key"], ["users", "password"], ["ext/ldaps", "bindPwd"],
+    ["hosts", "adPass", "adPassLegacy", "productKey"], ["storage-nodes", "pass", "key"], ["users", "password"], ["ext/ldap-servers", "bindPwd"],
   ]) {
     const fields = { name: "x", ...Object.fromEntries(names.map((n) => [n, "hunter2"])) };
     const { json, text } = await call("fog_create", { resource, fields });

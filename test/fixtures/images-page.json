@@ -1,7 +1,7 @@
 {
   "status": 200,
   "headers": {
-    "fog-request-id": "08bedc0e3eb5e05b7b5b58961e5d9d35"
+    "fog-request-id": "07cfd66cd9a6c988ad000b2d22163125"
   },
   "body": {
     "data": [
@@ -10,7 +10,7 @@
         "name": "win11",
         "description": "",
         "path": "win11",
-        "createdTime": "2026-12-27T12:16:40Z",
+        "createdTime": "2026-12-27T19:13:44Z",
         "createdBy": "fog",
         "building": 0,
         "size": "",
@@ -20,7 +20,7 @@
         "deployed": null,
         "format": "partclone-gzip",
         "magnet": "",
-        "protected": 0,
+        "protected": false,
         "compress": null,
         "isEnabled": true,
         "toReplicate": true,
@@ -37,9 +37,13 @@
         "wimAppliedBytes": 0,
         "wimRecovery": false,
         "wimSourceId": null,
-        "dataState": false,
+        "dataState": 0,
         "wimFastStartupOff": false,
-        "etag": "\"c6241ce2cfb8f164e3018ab4f5f54cab\"",
+        "captureFacts": {
+          "known": false,
+          "disks": []
+        },
+        "etag": "\"34c63a69c2fe1f7943624b408de0e641\"",
         "storageGroupIds": []
       }
     ],
@@ -47,11 +51,11 @@
       "limit": 1,
       "returned": 1,
       "total": 2,
-      "nextCursor": "Px9mCa3VZ7Z47txgElOz13sidiI6MSwicyI6ImlkIiwiayI6WzFdLCJkIjoibiJ9",
+      "nextCursor": "BeMhHhGFFpOiuTZ8g6jTFXsidiI6MSwicyI6ImlkIiwiayI6WzFdLCJkIjoibiJ9",
       "prevCursor": null
     },
     "links": {
-      "next": "/fog/api/v2/images?limit=1&cursor=Px9mCa3VZ7Z47txgElOz13sidiI6MSwicyI6ImlkIiwiayI6WzFdLCJkIjoibiJ9",
+      "next": "/fog/api/v2/images?limit=1&cursor=BeMhHhGFFpOiuTZ8g6jTFXsidiI6MSwicyI6ImlkIiwiayI6WzFdLCJkIjoibiJ9",
       "prev": null
     }
   }

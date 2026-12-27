@@ -1,7 +1,7 @@
 {
   "status": 201,
   "headers": {
-    "fog-request-id": "108c1a99b5319de6d77bf784b7bd63d9",
+    "fog-request-id": "ad477e69b50a75089dff86bd2434f90e",
     "location": "/fog/api/v2/ext/subnet-groups/1"
   },
   "body": {
@@ -9,6 +9,6 @@
     "name": "lab",
     "groupId": 1,
     "subnets": "192.0.2.0/24",
-    "etag": "\"cd6332d7df0a06e531b2971eb0d71867\""
+    "etag": "\"bb3bf87f86478c175073b2861c59694a\""
   }
 }

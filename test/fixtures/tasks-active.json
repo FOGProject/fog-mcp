@@ -1,17 +1,17 @@
 {
   "status": 200,
   "headers": {
-    "fog-request-id": "8cb991235b9f4546bd24f77e18dc6d21"
+    "fog-request-id": "1f540ce0bc823da156ad859bf64b87c4"
   },
   "body": {
     "data": [
       {
         "id": 1,
-        "name": "- lab-pc-01 2026-12-27 12:16:40",
+        "name": "- lab-pc-01 2026-12-27 19:13:44",
         "checkInTime": null,
         "hostId": 1,
         "stateId": 1,
-        "createdTime": "2026-12-27T12:16:40Z",
+        "createdTime": "2026-12-27T19:13:44Z",
         "createdBy": "API",
         "isForced": false,
         "scheduledStartTime": null,
@@ -28,12 +28,12 @@
         "nfsLastMemberId": null,
         "shutdown": false,
         "passReset": "",
-        "isDebug": 0,
+        "isDebug": false,
         "imageId": 1,
         "wol": false,
         "bypassBitlocker": false,
-        "diskSelect": false,
-        "stateChangedTime": "2026-12-27T12:16:40Z",
+        "diskSelect": 0,
+        "stateChangedTime": "2026-12-27T19:13:44Z",
         "mac": "",
         "multicastSessionId": null,
         "linkMbps": null,
@@ -41,7 +41,7 @@
         "bootIp": "",
         "bootTime": 0,
         "secretsServed": false,
-        "etag": "\"2d6112c89bbef4d4630f70650f6b32b4\""
+        "etag": "\"c3386a7a3196e63c784adc61e6810686\""
       }
     ],
     "page": {

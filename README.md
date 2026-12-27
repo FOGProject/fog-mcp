@@ -11,9 +11,8 @@ only what that user can do.
 
 ## Requirements
 
-- FOG 1.8 or later. With FOG 1.9 the server uses `/api/v2`, which is a preview: a
-  name in it can still change. With FOG 1.8 it uses `/api/v1`. See
-  [API version](#api-version) below.
+- FOG 1.8 or later. With FOG 1.9 the server uses `/api/v2`. With FOG 1.8 it
+  uses `/api/v1`. See [API version](#api-version) below.
 - Node.js 20.18.1 or later on the machine that runs the MCP client.
 - HTTPS to the FOG server. See `FOG_ALLOW_HTTP` below.
 
@@ -211,8 +210,8 @@ FOG_URL=... FOG_TOKEN=... node scripts/live-confirm.js <host-id>   # LAB ONLY: q
 The v1 tools are in `src/v1/`, with their own small client. They get fixes only.
 All requests on `/api/v2` go through the TypeScript SDK,
 [`@fogproject/sdk`](https://www.npmjs.com/package/@fogproject/sdk). `package.json`
-names one exact version, because the SDK is a preview and a new version can
-change a name. To use a new version, run
+names one exact version, so an update is a change that the tests check. Read
+the SDK's changelog first, then run
 `npm install --save-exact @fogproject/sdk@<version>`, then `npm test` and
 `npm run test:live`.
 

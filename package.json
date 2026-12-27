@@ -24,7 +24,7 @@
     "url": "git+https://github.com/FOGProject/fog-mcp.git"
   },
   "dependencies": {
-    "@fogproject/sdk": "0.1.0-preview.1",
+    "@fogproject/sdk": "1.0.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "zod": "^4.6.7"
   }
