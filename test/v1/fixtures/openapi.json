@@ -1,0 +1,1259 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/group": {
+      "get": {
+        "operationId": "Group_List",
+        "summary": "List group",
+        "x-fog-permission": "group.view"
+      },
+      "post": {
+        "operationId": "Group_Create",
+        "summary": "Create a group",
+        "x-fog-permission": "group.create"
+      }
+    },
+    "/group/count": {
+      "get": {
+        "operationId": "Group_Count",
+        "summary": "Count group",
+        "x-fog-permission": "group.view"
+      }
+    },
+    "/group/export": {
+      "get": {
+        "operationId": "Group_Export",
+        "summary": "Export every group as a fog-export document",
+        "x-fog-permission": "group.view"
+      }
+    },
+    "/group/ids": {
+      "get": {
+        "operationId": "Group_ListId",
+        "summary": "Ids for group",
+        "x-fog-permission": "group.view"
+      }
+    },
+    "/group/import": {
+      "post": {
+        "operationId": "Group_Import",
+        "summary": "Import group from a fog-export document or a CSV",
+        "x-fog-permission": "group.create"
+      }
+    },
+    "/group/join": {
+      "put": {
+        "operationId": "Group_Join",
+        "summary": "Bulk edit group",
+        "x-fog-permission": "group.edit"
+      },
+      "post": {
+        "operationId": "Group_JoinByName",
+        "summary": "Get or create group by name",
+        "x-fog-permission": "group.create"
+      }
+    },
+    "/group/names": {
+      "get": {
+        "operationId": "Group_ListName",
+        "summary": "Id and name pairs for group",
+        "x-fog-permission": "group.view"
+      }
+    },
+    "/group/search/{item}": {
+      "get": {
+        "operationId": "Group_Search",
+        "summary": "Search group",
+        "x-fog-permission": "group.view"
+      }
+    },
+    "/group/{id}": {
+      "get": {
+        "operationId": "Group_Get",
+        "summary": "Get one group by id",
+        "x-fog-permission": "group.view"
+      },
+      "put": {
+        "operationId": "Group_Update",
+        "summary": "Update a group",
+        "x-fog-permission": "group.edit"
+      },
+      "patch": {
+        "operationId": "Group_Patch",
+        "summary": "Update a group",
+        "x-fog-permission": "group.edit"
+      },
+      "delete": {
+        "operationId": "Group_Delete",
+        "summary": "Delete a group",
+        "x-fog-permission": "group.delete"
+      }
+    },
+    "/group/{id}/cancel": {
+      "delete": {
+        "operationId": "Group_CancelTask",
+        "summary": "Cancel a group task",
+        "x-fog-permission": "group.task"
+      }
+    },
+    "/group/{id}/task": {
+      "post": {
+        "operationId": "Group_CreateTask",
+        "summary": "Queue a task against a group",
+        "x-fog-permission": "group.task"
+      }
+    },
+    "/host": {
+      "get": {
+        "operationId": "Host_List",
+        "summary": "List host",
+        "x-fog-permission": "host.view"
+      },
+      "post": {
+        "operationId": "Host_Create",
+        "summary": "Create a host",
+        "x-fog-permission": "host.create"
+      }
+    },
+    "/host/count": {
+      "get": {
+        "operationId": "Host_Count",
+        "summary": "Count host",
+        "x-fog-permission": "host.view"
+      }
+    },
+    "/host/export": {
+      "get": {
+        "operationId": "Host_Export",
+        "summary": "Export every host as a fog-export document",
+        "x-fog-permission": "host.view"
+      }
+    },
+    "/host/ids": {
+      "get": {
+        "operationId": "Host_ListId",
+        "summary": "Ids for host",
+        "x-fog-permission": "host.view"
+      }
+    },
+    "/host/import": {
+      "post": {
+        "operationId": "Host_Import",
+        "summary": "Import host from a fog-export document or a CSV",
+        "x-fog-permission": "host.create"
+      }
+    },
+    "/host/join": {
+      "put": {
+        "operationId": "Host_Join",
+        "summary": "Bulk edit host",
+        "x-fog-permission": "host.edit"
+      }
+    },
+    "/host/names": {
+      "get": {
+        "operationId": "Host_ListName",
+        "summary": "Id and name pairs for host",
+        "x-fog-permission": "host.view"
+      }
+    },
+    "/host/search/{item}": {
+      "get": {
+        "operationId": "Host_Search",
+        "summary": "Search host",
+        "x-fog-permission": "host.view"
+      }
+    },
+    "/host/{id}": {
+      "get": {
+        "operationId": "Host_Get",
+        "summary": "Get one host by id",
+        "x-fog-permission": "host.view"
+      },
+      "put": {
+        "operationId": "Host_Update",
+        "summary": "Update a host",
+        "x-fog-permission": "host.edit"
+      },
+      "patch": {
+        "operationId": "Host_Patch",
+        "summary": "Update a host",
+        "x-fog-permission": "host.edit"
+      },
+      "delete": {
+        "operationId": "Host_Delete",
+        "summary": "Delete a host",
+        "x-fog-permission": "host.delete"
+      }
+    },
+    "/host/{id}/cancel": {
+      "delete": {
+        "operationId": "Host_CancelTask",
+        "summary": "Cancel a host task",
+        "x-fog-permission": "host.task"
+      }
+    },
+    "/host/{id}/seat/remove": {
+      "post": {
+        "operationId": "System_Agentseatremove",
+        "summary": "Remove an agent seat of a host",
+        "x-fog-permission": "host.edit"
+      }
+    },
+    "/host/{id}/task": {
+      "post": {
+        "operationId": "Host_CreateTask",
+        "summary": "Queue a task against a host",
+        "x-fog-permission": "host.task"
+      }
+    },
+    "/image": {
+      "get": {
+        "operationId": "Image_List",
+        "summary": "List image",
+        "x-fog-permission": "image.view"
+      },
+      "post": {
+        "operationId": "Image_Create",
+        "summary": "Create a image",
+        "x-fog-permission": "image.create"
+      }
+    },
+    "/image/count": {
+      "get": {
+        "operationId": "Image_Count",
+        "summary": "Count image",
+        "x-fog-permission": "image.view"
+      }
+    },
+    "/image/export": {
+      "get": {
+        "operationId": "Image_Export",
+        "summary": "Export every image as a fog-export document",
+        "x-fog-permission": "image.view"
+      }
+    },
+    "/image/ids": {
+      "get": {
+        "operationId": "Image_ListId",
+        "summary": "Ids for image",
+        "x-fog-permission": "image.view"
+      }
+    },
+    "/image/import": {
+      "post": {
+        "operationId": "Image_Import",
+        "summary": "Import image from a fog-export document or a CSV",
+        "x-fog-permission": "image.create"
+      }
+    },
+    "/image/join": {
+      "put": {
+        "operationId": "Image_Join",
+        "summary": "Bulk edit image",
+        "x-fog-permission": "image.edit"
+      }
+    },
+    "/image/names": {
+      "get": {
+        "operationId": "Image_ListName",
+        "summary": "Id and name pairs for image",
+        "x-fog-permission": "image.view"
+      }
+    },
+    "/image/search/{item}": {
+      "get": {
+        "operationId": "Image_Search",
+        "summary": "Search image",
+        "x-fog-permission": "image.view"
+      }
+    },
+    "/image/{id}": {
+      "get": {
+        "operationId": "Image_Get",
+        "summary": "Get one image by id",
+        "x-fog-permission": "image.view"
+      },
+      "put": {
+        "operationId": "Image_Update",
+        "summary": "Update a image",
+        "x-fog-permission": "image.edit"
+      },
+      "patch": {
+        "operationId": "Image_Patch",
+        "summary": "Update a image",
+        "x-fog-permission": "image.edit"
+      },
+      "delete": {
+        "operationId": "Image_Delete",
+        "summary": "Delete a image",
+        "x-fog-permission": "image.delete"
+      }
+    },
+    "/image/{id}/generations": {
+      "get": {
+        "operationId": "Image_ListGenerations",
+        "summary": "List the archived generations of an image",
+        "x-fog-permission": "image.view"
+      }
+    },
+    "/image/{id}/generations/{gen}": {
+      "delete": {
+        "operationId": "Image_DeleteGeneration",
+        "summary": "Delete an archived generation",
+        "x-fog-permission": "image.delete"
+      },
+      "patch": {
+        "operationId": "Image_UpdateGeneration",
+        "summary": "Protect or label an archived generation",
+        "x-fog-permission": "image.edit"
+      }
+    },
+    "/image/{id}/generations/{gen}/restore": {
+      "post": {
+        "operationId": "Image_RestoreGeneration",
+        "summary": "Restore an archived generation as a new image",
+        "x-fog-permission": "image.create"
+      }
+    },
+    "/image/{id}/integrity": {
+      "get": {
+        "operationId": "Image_GetIntegrity",
+        "summary": "Get the integrity result of an image",
+        "x-fog-permission": "image.view"
+      }
+    },
+    "/image/{id}/pin": {
+      "post": {
+        "operationId": "Image_IssuePin",
+        "summary": "Request a boot PIN for an image",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/image/{id}/verify": {
+      "post": {
+        "operationId": "Image_Verify",
+        "summary": "Verify an image on every storage node",
+        "x-fog-permission": "image.edit"
+      }
+    },
+    "/macaddressassociation": {
+      "get": {
+        "operationId": "Macaddressassociation_List",
+        "summary": "List macaddressassociation",
+        "x-fog-permission": "host.view"
+      },
+      "post": {
+        "operationId": "Macaddressassociation_Create",
+        "summary": "Create a macaddressassociation",
+        "x-fog-permission": "host.create"
+      }
+    },
+    "/macaddressassociation/count": {
+      "get": {
+        "operationId": "Macaddressassociation_Count",
+        "summary": "Count macaddressassociation",
+        "x-fog-permission": "host.view"
+      }
+    },
+    "/macaddressassociation/ids": {
+      "get": {
+        "operationId": "Macaddressassociation_ListId",
+        "summary": "Ids for macaddressassociation",
+        "x-fog-permission": "host.view"
+      }
+    },
+    "/macaddressassociation/join": {
+      "put": {
+        "operationId": "Macaddressassociation_Join",
+        "summary": "Bulk edit macaddressassociation",
+        "x-fog-permission": "host.edit"
+      }
+    },
+    "/macaddressassociation/names": {
+      "get": {
+        "operationId": "Macaddressassociation_ListName",
+        "summary": "Id and name pairs for macaddressassociation",
+        "x-fog-permission": "host.view"
+      }
+    },
+    "/macaddressassociation/{id}": {
+      "get": {
+        "operationId": "Macaddressassociation_Get",
+        "summary": "Get one macaddressassociation by id",
+        "x-fog-permission": "host.view"
+      },
+      "put": {
+        "operationId": "Macaddressassociation_Update",
+        "summary": "Update a macaddressassociation",
+        "x-fog-permission": "host.edit"
+      },
+      "patch": {
+        "operationId": "Macaddressassociation_Patch",
+        "summary": "Update a macaddressassociation",
+        "x-fog-permission": "host.edit"
+      },
+      "delete": {
+        "operationId": "Macaddressassociation_Delete",
+        "summary": "Delete a macaddressassociation",
+        "x-fog-permission": "host.delete"
+      }
+    },
+    "/multicastsession": {
+      "get": {
+        "operationId": "Multicastsession_List",
+        "summary": "List multicastsession",
+        "x-fog-permission": "task.view"
+      },
+      "post": {
+        "operationId": "Multicastsession_Create",
+        "summary": "Create a multicastsession",
+        "x-fog-permission": "task.create"
+      }
+    },
+    "/multicastsession/count": {
+      "get": {
+        "operationId": "Multicastsession_Count",
+        "summary": "Count multicastsession",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/multicastsession/current": {
+      "get": {
+        "operationId": "Multicastsession_ListActive",
+        "summary": "Active multicastsession",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/multicastsession/ids": {
+      "get": {
+        "operationId": "Multicastsession_ListId",
+        "summary": "Ids for multicastsession",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/multicastsession/join": {
+      "put": {
+        "operationId": "Multicastsession_Join",
+        "summary": "Bulk edit multicastsession",
+        "x-fog-permission": "task.edit"
+      }
+    },
+    "/multicastsession/names": {
+      "get": {
+        "operationId": "Multicastsession_ListName",
+        "summary": "Id and name pairs for multicastsession",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/multicastsession/search/{item}": {
+      "get": {
+        "operationId": "Multicastsession_Search",
+        "summary": "Search multicastsession",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/multicastsession/{id}": {
+      "get": {
+        "operationId": "Multicastsession_Get",
+        "summary": "Get one multicastsession by id",
+        "x-fog-permission": "task.view"
+      },
+      "put": {
+        "operationId": "Multicastsession_Update",
+        "summary": "Update a multicastsession",
+        "x-fog-permission": "task.edit"
+      },
+      "patch": {
+        "operationId": "Multicastsession_Patch",
+        "summary": "Update a multicastsession",
+        "x-fog-permission": "task.edit"
+      },
+      "delete": {
+        "operationId": "Multicastsession_Delete",
+        "summary": "Delete a multicastsession",
+        "x-fog-permission": "task.delete"
+      }
+    },
+    "/multicastsession/{id}/cancel": {
+      "delete": {
+        "operationId": "Multicastsession_CancelTask",
+        "summary": "Cancel a multicastsession task",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/multicastsession/{id}/pin": {
+      "post": {
+        "operationId": "Multicastsession_IssuePin",
+        "summary": "Request a boot PIN for a multicast session",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/multicastsession/{id}/task": {
+      "post": {
+        "operationId": "Multicastsession_CreateTask",
+        "summary": "Queue a task against a multicastsession",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/scheduledtask": {
+      "get": {
+        "operationId": "Scheduledtask_List",
+        "summary": "List scheduledtask",
+        "x-fog-permission": "task.view"
+      },
+      "post": {
+        "operationId": "Scheduledtask_Create",
+        "summary": "Create a scheduledtask",
+        "x-fog-permission": "task.create"
+      }
+    },
+    "/scheduledtask/count": {
+      "get": {
+        "operationId": "Scheduledtask_Count",
+        "summary": "Count scheduledtask",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/scheduledtask/current": {
+      "get": {
+        "operationId": "Scheduledtask_ListActive",
+        "summary": "Active scheduledtask",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/scheduledtask/ids": {
+      "get": {
+        "operationId": "Scheduledtask_ListId",
+        "summary": "Ids for scheduledtask",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/scheduledtask/join": {
+      "put": {
+        "operationId": "Scheduledtask_Join",
+        "summary": "Bulk edit scheduledtask",
+        "x-fog-permission": "task.edit"
+      }
+    },
+    "/scheduledtask/names": {
+      "get": {
+        "operationId": "Scheduledtask_ListName",
+        "summary": "Id and name pairs for scheduledtask",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/scheduledtask/search/{item}": {
+      "get": {
+        "operationId": "Scheduledtask_Search",
+        "summary": "Search scheduledtask",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/scheduledtask/{id}": {
+      "get": {
+        "operationId": "Scheduledtask_Get",
+        "summary": "Get one scheduledtask by id",
+        "x-fog-permission": "task.view"
+      },
+      "put": {
+        "operationId": "Scheduledtask_Update",
+        "summary": "Update a scheduledtask",
+        "x-fog-permission": "task.edit"
+      },
+      "patch": {
+        "operationId": "Scheduledtask_Patch",
+        "summary": "Update a scheduledtask",
+        "x-fog-permission": "task.edit"
+      },
+      "delete": {
+        "operationId": "Scheduledtask_Delete",
+        "summary": "Delete a scheduledtask",
+        "x-fog-permission": "task.delete"
+      }
+    },
+    "/scheduledtask/{id}/cancel": {
+      "delete": {
+        "operationId": "Scheduledtask_CancelTask",
+        "summary": "Cancel a scheduledtask task",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/scheduledtask/{id}/task": {
+      "post": {
+        "operationId": "Scheduledtask_CreateTask",
+        "summary": "Queue a task against a scheduledtask",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/snapinjob": {
+      "get": {
+        "operationId": "Snapinjob_List",
+        "summary": "List snapinjob",
+        "x-fog-permission": "task.view"
+      },
+      "post": {
+        "operationId": "Snapinjob_Create",
+        "summary": "Create a snapinjob",
+        "x-fog-permission": "task.create"
+      }
+    },
+    "/snapinjob/count": {
+      "get": {
+        "operationId": "Snapinjob_Count",
+        "summary": "Count snapinjob",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/snapinjob/current": {
+      "get": {
+        "operationId": "Snapinjob_ListActive",
+        "summary": "Active snapinjob",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/snapinjob/ids": {
+      "get": {
+        "operationId": "Snapinjob_ListId",
+        "summary": "Ids for snapinjob",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/snapinjob/join": {
+      "put": {
+        "operationId": "Snapinjob_Join",
+        "summary": "Bulk edit snapinjob",
+        "x-fog-permission": "task.edit"
+      }
+    },
+    "/snapinjob/names": {
+      "get": {
+        "operationId": "Snapinjob_ListName",
+        "summary": "Id and name pairs for snapinjob",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/snapinjob/{id}": {
+      "get": {
+        "operationId": "Snapinjob_Get",
+        "summary": "Get one snapinjob by id",
+        "x-fog-permission": "task.view"
+      },
+      "put": {
+        "operationId": "Snapinjob_Update",
+        "summary": "Update a snapinjob",
+        "x-fog-permission": "task.edit"
+      },
+      "patch": {
+        "operationId": "Snapinjob_Patch",
+        "summary": "Update a snapinjob",
+        "x-fog-permission": "task.edit"
+      },
+      "delete": {
+        "operationId": "Snapinjob_Delete",
+        "summary": "Delete a snapinjob",
+        "x-fog-permission": "task.delete"
+      }
+    },
+    "/snapinjob/{id}/cancel": {
+      "delete": {
+        "operationId": "Snapinjob_CancelTask",
+        "summary": "Cancel a snapinjob task",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/snapinjob/{id}/task": {
+      "post": {
+        "operationId": "Snapinjob_CreateTask",
+        "summary": "Queue a task against a snapinjob",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/snapintask": {
+      "get": {
+        "operationId": "Snapintask_List",
+        "summary": "List snapintask",
+        "x-fog-permission": "task.view"
+      },
+      "post": {
+        "operationId": "Snapintask_Create",
+        "summary": "Create a snapintask",
+        "x-fog-permission": "task.create"
+      }
+    },
+    "/snapintask/count": {
+      "get": {
+        "operationId": "Snapintask_Count",
+        "summary": "Count snapintask",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/snapintask/current": {
+      "get": {
+        "operationId": "Snapintask_ListActive",
+        "summary": "Active snapintask",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/snapintask/ids": {
+      "get": {
+        "operationId": "Snapintask_ListId",
+        "summary": "Ids for snapintask",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/snapintask/join": {
+      "put": {
+        "operationId": "Snapintask_Join",
+        "summary": "Bulk edit snapintask",
+        "x-fog-permission": "task.edit"
+      }
+    },
+    "/snapintask/names": {
+      "get": {
+        "operationId": "Snapintask_ListName",
+        "summary": "Id and name pairs for snapintask",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/snapintask/{id}": {
+      "get": {
+        "operationId": "Snapintask_Get",
+        "summary": "Get one snapintask by id",
+        "x-fog-permission": "task.view"
+      },
+      "put": {
+        "operationId": "Snapintask_Update",
+        "summary": "Update a snapintask",
+        "x-fog-permission": "task.edit"
+      },
+      "patch": {
+        "operationId": "Snapintask_Patch",
+        "summary": "Update a snapintask",
+        "x-fog-permission": "task.edit"
+      },
+      "delete": {
+        "operationId": "Snapintask_Delete",
+        "summary": "Delete a snapintask",
+        "x-fog-permission": "task.delete"
+      }
+    },
+    "/snapintask/{id}/cancel": {
+      "delete": {
+        "operationId": "Snapintask_CancelTask",
+        "summary": "Cancel a snapintask task",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/snapintask/{id}/task": {
+      "post": {
+        "operationId": "Snapintask_CreateTask",
+        "summary": "Queue a task against a snapintask",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/storagenode": {
+      "get": {
+        "operationId": "Storagenode_List",
+        "summary": "List storagenode",
+        "x-fog-permission": "storagenode.view"
+      },
+      "post": {
+        "operationId": "Storagenode_Create",
+        "summary": "Create a storagenode",
+        "x-fog-permission": "storagenode.create"
+      }
+    },
+    "/storagenode/count": {
+      "get": {
+        "operationId": "Storagenode_Count",
+        "summary": "Count storagenode",
+        "x-fog-permission": "storagenode.view"
+      }
+    },
+    "/storagenode/export": {
+      "get": {
+        "operationId": "Storagenode_Export",
+        "summary": "Export every storagenode as a fog-export document",
+        "x-fog-permission": "storagenode.view"
+      }
+    },
+    "/storagenode/ids": {
+      "get": {
+        "operationId": "Storagenode_ListId",
+        "summary": "Ids for storagenode",
+        "x-fog-permission": "storagenode.view"
+      }
+    },
+    "/storagenode/import": {
+      "post": {
+        "operationId": "Storagenode_Import",
+        "summary": "Import storagenode from a fog-export document or a CSV",
+        "x-fog-permission": "storagenode.create"
+      }
+    },
+    "/storagenode/join": {
+      "put": {
+        "operationId": "Storagenode_Join",
+        "summary": "Bulk edit storagenode",
+        "x-fog-permission": "storagenode.edit"
+      }
+    },
+    "/storagenode/names": {
+      "get": {
+        "operationId": "Storagenode_ListName",
+        "summary": "Id and name pairs for storagenode",
+        "x-fog-permission": "storagenode.view"
+      }
+    },
+    "/storagenode/search/{item}": {
+      "get": {
+        "operationId": "Storagenode_Search",
+        "summary": "Search storagenode",
+        "x-fog-permission": "storagenode.view"
+      }
+    },
+    "/storagenode/{id}": {
+      "get": {
+        "operationId": "Storagenode_Get",
+        "summary": "Get one storagenode by id",
+        "x-fog-permission": "storagenode.view"
+      },
+      "put": {
+        "operationId": "Storagenode_Update",
+        "summary": "Update a storagenode",
+        "x-fog-permission": "storagenode.edit"
+      },
+      "patch": {
+        "operationId": "Storagenode_Patch",
+        "summary": "Update a storagenode",
+        "x-fog-permission": "storagenode.edit"
+      },
+      "delete": {
+        "operationId": "Storagenode_Delete",
+        "summary": "Delete a storagenode",
+        "x-fog-permission": "storagenode.delete"
+      }
+    },
+    "/system/export": {
+      "get": {
+        "operationId": "System_Export",
+        "summary": "Export the database",
+        "x-fog-permission": "system.export"
+      }
+    },
+    "/system/info": {
+      "get": {
+        "operationId": "System_GetInfo",
+        "summary": "Server version and paging bounds",
+        "x-fog-permission": null
+      }
+    },
+    "/system/openapi": {
+      "get": {
+        "operationId": "System_GetOpenapi",
+        "summary": "This document",
+        "x-fog-permission": null
+      }
+    },
+    "/system/savedfilter/{id}": {
+      "get": {
+        "operationId": "System_GetSavedFilter",
+        "summary": "Read one saved filter",
+        "x-fog-permission": null
+      },
+      "put": {
+        "operationId": "System_UpdateSavedFilter",
+        "summary": "Rename a filter, or change who it is shared with",
+        "x-fog-permission": null
+      },
+      "delete": {
+        "operationId": "System_DeleteSavedFilter",
+        "summary": "Delete a saved filter",
+        "x-fog-permission": null
+      }
+    },
+    "/system/savedfilters": {
+      "get": {
+        "operationId": "System_ListSavedFilters",
+        "summary": "Saved filters for one grid",
+        "x-fog-permission": null
+      },
+      "post": {
+        "operationId": "System_SaveFilter",
+        "summary": "Save a filter",
+        "x-fog-permission": null
+      }
+    },
+    "/system/savedfiltertargets": {
+      "get": {
+        "operationId": "System_ListShareTargets",
+        "summary": "Who a filter can be shared with",
+        "x-fog-permission": null
+      }
+    },
+    "/system/userpref/{key}": {
+      "get": {
+        "operationId": "System_GetPref",
+        "summary": "Read one of your preferences",
+        "x-fog-permission": null
+      },
+      "post": {
+        "operationId": "System_SetPref",
+        "summary": "Store one of your preferences",
+        "x-fog-permission": null
+      },
+      "put": {
+        "operationId": "System_ReplacePref",
+        "summary": "Store one of your preferences (PUT)",
+        "x-fog-permission": null
+      },
+      "delete": {
+        "operationId": "System_ClearPref",
+        "summary": "Clear one of your preferences",
+        "x-fog-permission": null
+      }
+    },
+    "/system/userprefs": {
+      "get": {
+        "operationId": "System_ListPref",
+        "summary": "Your stored preferences",
+        "x-fog-permission": null
+      }
+    },
+    "/task": {
+      "get": {
+        "operationId": "Task_List",
+        "summary": "List task",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/task/count": {
+      "get": {
+        "operationId": "Task_Count",
+        "summary": "Count task",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/task/current": {
+      "get": {
+        "operationId": "Task_ListActive",
+        "summary": "Active task",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/task/ids": {
+      "get": {
+        "operationId": "Task_ListId",
+        "summary": "Ids for task",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/task/join": {
+      "put": {
+        "operationId": "Task_Join",
+        "summary": "Bulk edit task",
+        "x-fog-permission": "task.edit"
+      }
+    },
+    "/task/names": {
+      "get": {
+        "operationId": "Task_ListName",
+        "summary": "Id and name pairs for task",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/task/search/{item}": {
+      "get": {
+        "operationId": "Task_Search",
+        "summary": "Search task",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/task/{id}": {
+      "get": {
+        "operationId": "Task_Get",
+        "summary": "Get one task by id",
+        "x-fog-permission": "task.view"
+      },
+      "put": {
+        "operationId": "Task_Update",
+        "summary": "Update a task",
+        "x-fog-permission": "task.edit"
+      },
+      "patch": {
+        "operationId": "Task_Patch",
+        "summary": "Update a task",
+        "x-fog-permission": "task.edit"
+      },
+      "delete": {
+        "operationId": "Task_Delete",
+        "summary": "Delete a task",
+        "x-fog-permission": "task.delete"
+      }
+    },
+    "/task/{id}/cancel": {
+      "delete": {
+        "operationId": "Task_CancelTask",
+        "summary": "Cancel a task task",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/task/{id}/task": {
+      "post": {
+        "operationId": "Task_CreateTask",
+        "summary": "Queue a task against a task",
+        "x-fog-permission": "task.task"
+      }
+    },
+    "/tasktype": {
+      "get": {
+        "operationId": "Tasktype_List",
+        "summary": "List tasktype",
+        "x-fog-permission": "task.view"
+      },
+      "post": {
+        "operationId": "Tasktype_Create",
+        "summary": "Create a tasktype",
+        "x-fog-permission": "task.create"
+      }
+    },
+    "/tasktype/count": {
+      "get": {
+        "operationId": "Tasktype_Count",
+        "summary": "Count tasktype",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/tasktype/ids": {
+      "get": {
+        "operationId": "Tasktype_ListId",
+        "summary": "Ids for tasktype",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/tasktype/join": {
+      "put": {
+        "operationId": "Tasktype_Join",
+        "summary": "Bulk edit tasktype",
+        "x-fog-permission": "task.edit"
+      }
+    },
+    "/tasktype/names": {
+      "get": {
+        "operationId": "Tasktype_ListName",
+        "summary": "Id and name pairs for tasktype",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/tasktype/search/{item}": {
+      "get": {
+        "operationId": "Tasktype_Search",
+        "summary": "Search tasktype",
+        "x-fog-permission": "task.view"
+      }
+    },
+    "/tasktype/{id}": {
+      "get": {
+        "operationId": "Tasktype_Get",
+        "summary": "Get one tasktype by id",
+        "x-fog-permission": "task.view"
+      },
+      "put": {
+        "operationId": "Tasktype_Update",
+        "summary": "Update a tasktype",
+        "x-fog-permission": "task.edit"
+      },
+      "patch": {
+        "operationId": "Tasktype_Patch",
+        "summary": "Update a tasktype",
+        "x-fog-permission": "task.edit"
+      },
+      "delete": {
+        "operationId": "Tasktype_Delete",
+        "summary": "Delete a tasktype",
+        "x-fog-permission": "task.delete"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Host": {
+        "properties": {
+          "ADPass": {
+            "x-fog-sensitive": "always"
+          },
+          "ADPassLegacy": {
+            "x-fog-sensitive": "always"
+          },
+          "productKey": {
+            "x-fog-sensitive": "always"
+          },
+          "pub_key": {
+            "x-fog-sensitive": "always"
+          },
+          "sec_tok": {
+            "x-fog-sensitive": "always"
+          },
+          "prev_sec_tok": {
+            "x-fog-sensitive": "always"
+          },
+          "sec_time": {
+            "x-fog-sensitive": "list"
+          },
+          "token": {
+            "x-fog-sensitive": "always"
+          },
+          "sec_vouched": {
+            "x-fog-sensitive": "list"
+          }
+        }
+      },
+      "HostUpdate": {
+        "properties": {
+          "ADPass": {
+            "x-fog-sensitive": "always"
+          },
+          "ADPassLegacy": {
+            "x-fog-sensitive": "always"
+          },
+          "productKey": {
+            "x-fog-sensitive": "always"
+          },
+          "pub_key": {
+            "x-fog-sensitive": "always"
+          },
+          "sec_tok": {
+            "x-fog-sensitive": "always"
+          },
+          "prev_sec_tok": {
+            "x-fog-sensitive": "always"
+          },
+          "sec_time": {
+            "x-fog-sensitive": "list"
+          },
+          "token": {
+            "x-fog-sensitive": "always"
+          },
+          "sec_vouched": {
+            "x-fog-sensitive": "list"
+          }
+        }
+      },
+      "Ldap": {
+        "properties": {
+          "bindPwd": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      },
+      "LdapUpdate": {
+        "properties": {
+          "bindPwd": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      },
+      "Oidc": {
+        "properties": {
+          "clientSecret": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      },
+      "OidcUpdate": {
+        "properties": {
+          "clientSecret": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      },
+      "Storagenode": {
+        "properties": {
+          "pass": {
+            "x-fog-sensitive": "always"
+          },
+          "key": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      },
+      "StoragenodeUpdate": {
+        "properties": {
+          "pass": {
+            "x-fog-sensitive": "always"
+          },
+          "key": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      },
+      "Task": {
+        "properties": {
+          "tokenHash": {
+            "x-fog-sensitive": "always"
+          },
+          "readTokenHash": {
+            "x-fog-sensitive": "always"
+          },
+          "reportTokenHash": {
+            "x-fog-sensitive": "always"
+          },
+          "uploadTokenHash": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      },
+      "TaskUpdate": {
+        "properties": {
+          "tokenHash": {
+            "x-fog-sensitive": "always"
+          },
+          "readTokenHash": {
+            "x-fog-sensitive": "always"
+          },
+          "reportTokenHash": {
+            "x-fog-sensitive": "always"
+          },
+          "uploadTokenHash": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      },
+      "User": {
+        "properties": {
+          "password": {
+            "x-fog-sensitive": "always"
+          },
+          "token": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      },
+      "UserUpdate": {
+        "properties": {
+          "password": {
+            "x-fog-sensitive": "always"
+          },
+          "token": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      },
+      "Windowskey": {
+        "properties": {
+          "key": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      },
+      "WindowskeyUpdate": {
+        "properties": {
+          "key": {
+            "x-fog-sensitive": "always"
+          }
+        }
+      }
+    }
+  }
+}

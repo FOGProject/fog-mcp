@@ -1,0 +1,14 @@
+{
+  "status": 200,
+  "headers": {
+    "fog-request-id": "2dc763b199219354a0027b715f970173"
+  },
+  "body": {
+    "tasks": [
+      {
+        "id": 1,
+        "url": "/fog/api/v2/tasks/1"
+      }
+    ]
+  }
+}

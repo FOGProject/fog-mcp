@@ -1,5 +1,6 @@
 /**
- * A small client for the FOG REST API, version 1 (/api/v1).
+ * A small client for the FOG REST API, version 1 (/api/v1). fog-mcp uses it
+ * for FOG 1.8, which has no /api/v2. It gets fixes only: new work goes to v2.
  *
  * Needs FOG 1.8.0 or later: that release added Bearer tokens, /api/v1,
  * the x-fog-permission annotation in the OpenAPI document, and the

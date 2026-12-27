@@ -1,0 +1,17 @@
+{
+  "status": 201,
+  "headers": {
+    "fog-request-id": "a2ccea67ffd1c403549d83bac8e53213",
+    "cache-control": "no-store"
+  },
+  "body": {
+    "id": 1,
+    "name": "fixture",
+    "uses": 1,
+    "expiresTime": "2026-12-28T12:16:41Z",
+    "createdBy": "fog",
+    "created": "2026-12-27T12:16:41Z",
+    "state": "active",
+    "token": "example-token"
+  }
+}

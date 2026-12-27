@@ -1,0 +1,59 @@
+{
+  "status": 200,
+  "headers": {
+    "fog-request-id": "8cb991235b9f4546bd24f77e18dc6d21"
+  },
+  "body": {
+    "data": [
+      {
+        "id": 1,
+        "name": "- lab-pc-01 2026-12-27 12:16:40",
+        "checkInTime": null,
+        "hostId": 1,
+        "stateId": 1,
+        "createdTime": "2026-12-27T12:16:40Z",
+        "createdBy": "API",
+        "isForced": false,
+        "scheduledStartTime": null,
+        "typeId": 10,
+        "pct": 0,
+        "bpm": "",
+        "timeElapsed": "",
+        "timeRemaining": "",
+        "dataCopied": "",
+        "percent": "",
+        "dataTotal": "",
+        "storageGroupId": null,
+        "storageNodeId": null,
+        "nfsLastMemberId": null,
+        "shutdown": false,
+        "passReset": "",
+        "isDebug": 0,
+        "imageId": 1,
+        "wol": false,
+        "bypassBitlocker": false,
+        "diskSelect": false,
+        "stateChangedTime": "2026-12-27T12:16:40Z",
+        "mac": "",
+        "multicastSessionId": null,
+        "linkMbps": null,
+        "firmwareFirst": false,
+        "bootIp": "",
+        "bootTime": 0,
+        "secretsServed": false,
+        "etag": "\"2d6112c89bbef4d4630f70650f6b32b4\""
+      }
+    ],
+    "page": {
+      "limit": 500,
+      "returned": 1,
+      "total": 1,
+      "nextCursor": null,
+      "prevCursor": null
+    },
+    "links": {
+      "next": null,
+      "prev": null
+    }
+  }
+}

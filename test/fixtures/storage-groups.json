@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "headers": {
+    "fog-request-id": "b4e9216b69a52ccfd781e807ed93875a"
+  },
+  "body": {
+    "data": [
+      {
+        "id": 1,
+        "name": "default"
+      }
+    ],
+    "page": {
+      "limit": 500,
+      "returned": 1,
+      "total": 1,
+      "nextCursor": null,
+      "prevCursor": null
+    },
+    "links": {
+      "next": null,
+      "prev": null
+    }
+  }
+}
