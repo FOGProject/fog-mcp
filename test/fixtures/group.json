@@ -1,8 +1,8 @@
 {
   "status": 200,
   "headers": {
-    "etag": "\"b00344f1ec8758fbf8877f4703d62121\"",
-    "fog-request-id": "77ed059b588ffb2e3ee08e7ab664894a"
+    "etag": "\"b0b02ca9f35e5ef9dedeb78743afe921\"",
+    "fog-request-id": "5d620e8492400cfa9d1e8b3d17fe2f08"
   },
   "body": {
     "id": 1,
@@ -11,14 +11,14 @@
     "order": 0,
     "expectedHosts": 0,
     "createdBy": "fog",
-    "createdTime": "2026-12-27T12:16:40Z",
+    "createdTime": "2026-12-27T19:13:44Z",
     "building": 0,
     "kernel": "",
     "kernelArgs": "",
     "kernelDevice": "",
     "init": "",
     "autoSpeedSplit": false,
-    "etag": "\"b00344f1ec8758fbf8877f4703d62121\"",
+    "etag": "\"b0b02ca9f35e5ef9dedeb78743afe921\"",
     "hostIds": [
       1
     ],

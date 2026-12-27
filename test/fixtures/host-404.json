@@ -1,14 +1,14 @@
 {
   "status": 404,
   "headers": {
-    "fog-request-id": "fb92414ac8e2114d05c859f56973e24b"
+    "fog-request-id": "1d916526864bd2a163f61c21933db465"
   },
   "body": {
     "type": "https://docs.fogproject.org/en/latest/1.6/kb/integrations/api-problems#class.not_found",
     "title": "Not found",
     "status": 404,
     "detail": "No such host.",
-    "instance": "urn:fog:request:fb92414ac8e2114d05c859f56973e24b",
+    "instance": "urn:fog:request:1d916526864bd2a163f61c21933db465",
     "code": "host.not_found"
   }
 }

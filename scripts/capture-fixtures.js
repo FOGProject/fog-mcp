@@ -86,7 +86,7 @@ async function saveIssued(name, field, path, body) {
 await openapi("openapi", [
   "openapi", "server-information", "hosts", "groups", "tasks", "task-types", "scheduled-tasks", "multicast-sessions", "images",
   "storage-nodes", "storage-groups", "mac-address-associations", "inventories", "snapins", "printers", "settings", "users",
-  "webhooks", "boot-pins", "agent-tokens", "agent-enrollments", "ext/subnet-groups", "ext/ldaps",
+  "webhooks", "boot-pins", "agent-tokens", "agent-enrollments", "ext/subnet-groups", "ext/ldap-servers",
 ]);
 await save("server-information", "GET", "/server-information");
 await save("task-types", "GET", "/task-types?fields=name&limit=500");

@@ -8,7 +8,7 @@ made which file.
 They were captured on 2026-12-27 through `/fog/api/v2`, from the scratch FOG
 of [FOGProject/fog-sdk](https://github.com/FOGProject/fog-sdk)
 (`ci/scratch-fog`) with the subnetgroup and ldap plugins installed. It ran
-FOGProject/fogproject commit `fced4a951d2a71125446781b8790f5c0054ec401`
+FOGProject/fogproject commit `1ed0175ac2823082d800d01fc9726fa65e44f747`
 (branch `working-1.9`).
 
 These files are not a plain copy:
