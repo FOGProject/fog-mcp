@@ -15,8 +15,9 @@
     "node": ">=20.18.1"
   },
   "scripts": {
-    "test": "node --test test/*.test.js",
-    "test:live": "node --test test/live/*.test.js"
+    "test": "node --test test/*.test.js test/v1/*.test.js",
+    "test:live": "node --test test/live/live.test.js",
+    "test:live:v1": "node --test test/live/v1.test.js"
   },
   "repository": {
     "type": "git",

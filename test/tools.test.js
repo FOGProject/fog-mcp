@@ -53,10 +53,10 @@ test("a URL the SDK refuses is a configuration error", async () => {
   assert.doesNotMatch(text, /hunter2/);
 });
 
-test("a server without /api/v2: every tool names the FOG version it needs", async () => {
+test("a server without /api/v2: every tool says what to do", async () => {
   const { client, call } = await connect({ "GET /openapi": fixture("route-404") });
   for (const t of (await client.listTools()).tools) {
-    assert.match((await call(t.name, ARGS[t.name])).text, /no \/api\/v2.*needs FOG 1\.9 or later; fog-mcp 0\.1\.x works with FOG 1\.8/, t.name);
+    assert.match((await call(t.name, ARGS[t.name])).text, /no \/api\/v2\. If it is FOG 1\.8.*restart fog-mcp/, t.name);
   }
 });
 

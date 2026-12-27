@@ -8,6 +8,7 @@
  *           so this server can do only what that user can do.
  * FOG_ALLOW_HTTP=1  Permits an http:// FOG_URL. Without it the server
  *           refuses to send the token over plain HTTP.
+ * FOG_API   v1 or v2. Without it, the server asks FOG (see api.js).
  */
 export function loadConfig(env = process.env) {
   const errors = [];
@@ -16,6 +17,9 @@ export function loadConfig(env = process.env) {
 
   if (!url) errors.push("FOG_URL is not set (example: https://fog.example.com/fog).");
   if (!token) errors.push("FOG_TOKEN is not set (issue one on your user's API tab in FOG).");
+
+  const api = (env.FOG_API || "").trim().toLowerCase();
+  if (api && api !== "v1" && api !== "v2") errors.push("FOG_API must be v1 or v2. Leave it out to let fog-mcp choose.");
 
   if (url) {
     let parsed = null;
@@ -36,5 +40,5 @@ export function loadConfig(env = process.env) {
     }
   }
 
-  return { errors, url, token, allowHttp: env.FOG_ALLOW_HTTP === "1" };
+  return { errors, url, token, allowHttp: env.FOG_ALLOW_HTTP === "1", api };
 }

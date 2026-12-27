@@ -215,10 +215,14 @@ test("the token in an argument does not come back", async () => {
   assert.equal(preview.request.body.description, "[redacted]");
 });
 
-test("delete", async () => {
+test("delete, and a stale preview answers 412", async () => {
+  const stale = ok(await call("fog_delete", { resource: "hosts", id: host }));
+  ok((await confirm("fog_update", { resource: "hosts", id: host, fields: { description: "last" } })).done);
+  assert.match((await call("fog_delete", { resource: "hosts", id: host, confirm_token: stale.confirm_token })).error, /412 request\.precondition_failed/);
   const { preview, done } = await confirm("fog_delete", { resource: "hosts", id: host });
   assert.equal(preview.record.id, host);
   assert.equal(preview.guarded, true);
+  assert.equal(preview.request.if_match, preview.record.etag);
   assert.equal(ok(done).deleted, true);
   assert.match((await call("fog_get", { resource: "hosts", id: host })).error, /404/);
 });

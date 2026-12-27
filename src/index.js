@@ -9,6 +9,9 @@ import { FogClient, StaticToken } from "@fogproject/sdk";
 import { Catalog } from "./catalog.js";
 import { ConfirmStore } from "./confirm.js";
 import { registerTools } from "./tools.js";
+import { chooseApi } from "./api.js";
+import { FogClient as FogClientV1 } from "./v1/client.js";
+import { registerTools as registerToolsV1 } from "./v1/tools.js";
 
 const { version } = createRequire(import.meta.url)("../package.json");
 
@@ -20,7 +23,24 @@ const TIMEOUT = 30;
 // answer that says the outcome is unknown.
 export const CALL_MS = 50000;
 
-/** Builds the server. The tests give a shorter callMs. */
+/** Builds the server for the API that FOG has. */
+export async function start(env = process.env) {
+  return (await chooseApi(loadConfig(env))) === "v1" ? createServerV1(env) : createServer(env);
+}
+
+/** Builds the server on /api/v1, for FOG 1.8. The tests give a fake fetch. */
+export function createServerV1(env = process.env, fetchImpl = globalThis.fetch) {
+  const { errors, url, token } = loadConfig(env);
+  const server = new McpServer({ name: "fog", version });
+  registerToolsV1(server, {
+    client: new FogClientV1({ apiBase: url ? `${url}/api/v1` : "", token }, fetchImpl),
+    confirm: new ConfirmStore(),
+    configErrors: errors,
+  });
+  return server;
+}
+
+/** Builds the server on /api/v2. The tests give a shorter callMs. */
 export function createServer(env = process.env, { callMs = CALL_MS } = {}) {
   const { errors, url, token, allowHttp } = loadConfig(env);
   let fog = null;
@@ -61,6 +81,6 @@ function isEntryPoint() {
 }
 
 if (isEntryPoint()) {
-  const server = createServer();
+  const server = await start();
   await server.connect(new StdioServerTransport());
 }

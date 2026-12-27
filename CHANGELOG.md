@@ -2,16 +2,16 @@
 
 ## 0.2.0-preview.1
 
-fog-mcp now uses FOG's REST API v2, through the FOG TypeScript SDK. API v2 is a
-preview: a name in it can still change.
+fog-mcp now uses FOG's REST API v2 on FOG 1.9, through the FOG TypeScript SDK. API
+v2 is a preview: a name in it can still change. FOG 1.8 has no API v2: there
+fog-mcp keeps the v1 tools of 0.1.0.
 
 ### Needs
 
-- **FOG 1.9 or later.** On FOG 1.8 every tool answers that `/api/v2` is missing.
-  fog-mcp 0.1.0 works with FOG 1.8.
+- FOG 1.8 or later.
 - Node.js 20.18.1 or later.
 
-### Changed
+### Changed on FOG 1.9
 
 - The tool names, the two-call confirm, and the environment variables are the
   same.
@@ -40,6 +40,11 @@ preview: a name in it can still change.
   Delete it with `fog_delete` on `scheduled-tasks`.
 
 ### Added
+
+- The server asks FOG which API it has when it starts, and uses v2 or v1.
+  `FOG_API=v1` or `FOG_API=v2` makes the choice.
+
+### Added on FOG 1.9
 
 - `fog_resources` shows the fields, filters and sorts of a resource.
 - A preview shows the server and the request that the confirmed call sends.

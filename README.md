@@ -11,8 +11,9 @@ only what that user can do.
 
 ## Requirements
 
-- FOG 1.9 or later. The server uses `/api/v2`, which is a preview: a name in it
-  can still change. For FOG 1.8, see [FOG 1.8](#fog-18) below.
+- FOG 1.8 or later. With FOG 1.9 the server uses `/api/v2`, which is a preview: a
+  name in it can still change. With FOG 1.8 it uses `/api/v1`. See
+  [API version](#api-version) below.
 - Node.js 20.18.1 or later on the machine that runs the MCP client.
 - HTTPS to the FOG server. See `FOG_ALLOW_HTTP` below.
 
@@ -45,6 +46,7 @@ The server reads its settings from the environment:
 | `FOG_URL` | The FOG web root, for example `https://fog.example.com/fog`. A trailing `/api/v1` or `/api/v2` is removed. |
 | `FOG_TOKEN` | The API token, exactly as FOG showed it (`fog_...`) |
 | `FOG_ALLOW_HTTP` | Optional. `1` allows an `http://` URL. Without it the server refuses to send the token in clear text. |
+| `FOG_API` | Optional. `v1` or `v2`. Without it the server asks FOG when it starts. See [API version](#api-version). |
 | `NODE_EXTRA_CA_CERTS` | Optional. A PEM file, when your FOG server's certificate comes from FOG's own CA. FOG publishes it at `https://<server>/fog/management/other/ca.cert.pem`. |
 
 Claude Code:
@@ -78,10 +80,27 @@ npm 12, add `--allow-git=all` after `npx`.
 
 The client config file holds the token. Keep it readable by you only.
 
-### FOG 1.8
+### API version
 
-FOG 1.8 has no `/api/v2`. Use fog-mcp 0.1.0 with it: write
-`github:FOGProject/fog-mcp#2589d19` in place of `github:FOGProject/fog-mcp`.
+When it starts, the server asks FOG for `/api/v2`. If FOG has it, the tools use
+it. If FOG answers 404 and has `/api/v1`, the tools use that one. The choice holds until the
+server stops: restart it after you update FOG from 1.8 to 1.9, or when FOG was
+not reachable at the start. Set `FOG_API` to make the choice yourself.
+
+The tools have the same names on both. On `/api/v1` these things differ from the
+rest of this page:
+
+- Resources and fields have their v1 names: `host` and `imageID`, not `hosts` and
+  `imageId`. A plugin's resource has no `ext/` in its name.
+- A list pages with `start` and `next_start`. In a filter `*` is a wildcard, and
+  a list of values matches any of them. There is no `like`.
+- `fog_get` has `expand`. `fog_cancel_task` also cancels a scheduled task.
+- A masked credential shows its length. The preview of a `fog_create` or a
+  `fog_update` masks by field name, so the new value of a secret setting is shown.
+- The preview does not show the server or the request. An answer that holds a
+  secret which FOG shows one time is masked, so make such a record in FOG itself.
+- FOG 1.8.0 and 1.8.1 compare `If-Match` strongly. If a proxy compresses the
+  answers and changes the `ETag`, each update and delete there answers 412.
 
 ## Tools
 
@@ -101,7 +120,7 @@ Task tools do one job each, in FOG's own terms:
 
 Generic tools reach every resource FOG's API routes, plugins included. They read
 the resources, fields, filters and sorts from the OpenAPI document your FOG
-server serves (`/api/v2/openapi`), so they hold no list of their own:
+server serves (`/api/v2/openapi`, or `/api/v1/system/openapi`), so they hold no list of their own:
 
 | Tool | What it does |
 |---|---|
@@ -175,14 +194,16 @@ Read the preview before you confirm.
 ```sh
 npm install
 npm test                       # unit and tool tests, against a fake FOG built from captured answers
-npm run test:live              # every tool over stdio, against a scratch FOG; see test/live/live.test.js
+npm run test:live              # every v2 tool over stdio, against a scratch FOG 1.9; see test/live/live.test.js
+npm run test:live:v1           # the v1 tools: a scratch FOG 1.8, or FOG 1.9 with FOG_API=v1
 FOG_URL=... FOG_TOKEN=... node scripts/smoke.js <host-name>        # read-only, against a real server
 FOG_URL=... FOG_TOKEN=... node scripts/live-confirm.js <host-id>   # LAB ONLY: queues and cancels a task
 ```
 
 ### The SDK
 
-All requests go through the TypeScript SDK,
+The v1 tools are in `src/v1/`, with their own small client. They get fixes only.
+All requests on `/api/v2` go through the TypeScript SDK,
 [`@fogproject/sdk`](https://www.npmjs.com/package/@fogproject/sdk). `package.json`
 names one exact version, because the SDK is a preview and a new version can
 change a name. To use a new version, run
