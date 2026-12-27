@@ -12,8 +12,8 @@
 // Milliseconds for one question. An MCP client waits for this server to start.
 const PROBE_MS = 8000;
 
-/** Whether FOG has this API: any answer but a 404 says yes. Null when there is no answer. */
-async function has(config, path, probeMs) {
+/** The status and the JSON of an answer, or null when there is no answer. */
+async function ask(config, path, probeMs) {
   try {
     const res = await fetch(`${config.url}${path}`, {
       headers: { Accept: "application/json", Authorization: `Bearer ${config.token}` },
@@ -21,8 +21,7 @@ async function has(config, path, probeMs) {
       redirect: "manual",
       signal: AbortSignal.timeout(probeMs),
     });
-    await res.body?.cancel();
-    return res.status !== 404;
+    return { status: res.status, body: await res.json().catch(() => null) };
   } catch {
     return null;
   }
@@ -36,11 +35,16 @@ async function has(config, path, probeMs) {
 export async function chooseApi(config, { probeMs = PROBE_MS } = {}) {
   if (config.api) return config.api;
   if (config.errors.length) return "v2";
-  if ((await has(config, "/api/v2/server-information", probeMs)) !== false) return "v2";
+  if ((await ask(config, "/api/v2/server-information", probeMs))?.status !== 404) return "v2";
   return (await hasV1(config, { probeMs })) ? "v1" : "v2";
 }
 
-/** Whether FOG has /api/v1. */
+/**
+ * Whether FOG has /api/v1. Only FOG's own answer says yes: another web server at
+ * a wrong FOG_URL, or a FOG that is starting, can answer anything. The 403 is
+ * FOG's refusal of a token over plain HTTP, which the first call then shows.
+ */
 export async function hasV1(config, { probeMs = PROBE_MS } = {}) {
-  return (await has(config, "/api/v1/system/info", probeMs)) === true;
+  const answer = await ask(config, "/api/v1/system/info", probeMs);
+  return Boolean((answer?.status === 200 && answer.body?.version) || answer?.body?.code === "auth.tls_required");
 }

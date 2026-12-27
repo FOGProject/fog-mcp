@@ -40,6 +40,14 @@ test("api: v2 when FOG has neither, or gives no answer, so the first tool call n
   assert.equal((await choice({ [V2]: HANG, [V1]: v1Info })).api, "v2");
 });
 
+test("api: v1 only when FOG itself answers on /api/v1", async () => {
+  const answer = (status, body) => ({ [V1]: { status, headers: {}, body } });
+  assert.equal((await choice(answer(401, { message: "another product" }))).api, "v2");
+  assert.equal((await choice(answer(503, { code: "server.busy" }))).api, "v2");
+  assert.equal((await choice(answer(200, "<html>"))).api, "v2");
+  assert.equal((await choice(answer(403, { code: "auth.tls_required" }))).api, "v1");
+});
+
 test("api: FOG_API decides without a request", async () => {
   for (const api of ["v1", "v2"]) {
     const got = await choice({ [V2]: fixture("server-information"), [V1]: v1Info }, { FOG_API: api });

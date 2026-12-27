@@ -80,8 +80,8 @@ export class Catalog {
     } catch (e) {
       if (!(e instanceof FogNotFoundError)) throw e;
       throw new NoV2Error(
-        "This FOG server has no /api/v2. If it is FOG 1.8, remove FOG_API=v2 if you set it, and restart fog-mcp: it chooses " +
-        "the API when it starts. If it is FOG 1.9, check that FOG_URL is the FOG web root.");
+        "This FOG server has no /api/v2. If it is FOG 1.8, remove FOG_API=v2 if you set it, and restart fog-mcp. " +
+        "If it is FOG 1.9, check that FOG_URL is the FOG web root.");
     }
     if (!doc || typeof doc.paths !== "object") {
       throw new Error("The answer of /api/v2/openapi is not an OpenAPI document. Check that FOG_URL is the FOG web root.");

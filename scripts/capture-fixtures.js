@@ -86,7 +86,7 @@ async function saveIssued(name, field, path, body) {
 await openapi("openapi", [
   "openapi", "server-information", "hosts", "groups", "tasks", "task-types", "scheduled-tasks", "multicast-sessions", "images",
   "storage-nodes", "storage-groups", "mac-address-associations", "inventories", "snapins", "printers", "settings", "users",
-  "webhooks", "boot-pins", "agent-tokens", "agent-enrollments", "ext/subnetgroups", "ext/ldaps",
+  "webhooks", "boot-pins", "agent-tokens", "agent-enrollments", "ext/subnet-groups", "ext/ldaps",
 ]);
 await save("server-information", "GET", "/server-information");
 await save("task-types", "GET", "/task-types?fields=name&limit=500");
@@ -122,8 +122,8 @@ await save("canceled-204", "POST", `${host}/actions/cancel-task`);
 await save("cancel-409", "POST", `${host}/actions/cancel-task`);
 await save("forbidden-403", "GET", "/tasks", undefined, {}, FOG_TOKEN_READONLY);
 await save("token-401", "GET", "/hosts", undefined, {}, "not-a-token");
-const subnets = await save("subnetgroup-created", "POST", "/ext/subnetgroups", { name: "lab", groupId: group, subnets: "192.0.2.0/24" });
-await save("deleted-204", "DELETE", `/ext/subnetgroups/${subnets.body.id}`);
+const subnets = await save("subnetgroup-created", "POST", "/ext/subnet-groups", { name: "lab", groupId: group, subnets: "192.0.2.0/24" });
+await save("deleted-204", "DELETE", `/ext/subnet-groups/${subnets.body.id}`);
 await saveIssued("webhook-created", "secret", "/webhooks", { name: "fixture", url: "https://198.51.100.7/hook", events: ["host.created"] });
 await saveIssued("boot-pin-created", "pin", "/boot-pins", { imageId: image });
 await saveIssued("agent-token-created", "token", "/agent-tokens", { name: "fixture", expiresTime: new Date(Date.now() + 86400000).toISOString() });

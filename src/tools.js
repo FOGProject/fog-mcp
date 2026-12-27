@@ -202,8 +202,8 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
         await catalog.load(options);
       } catch (e) {
         if (e instanceof NoV2Error && await useV1()) {
-          return failure("This is FOG 1.8, which was not reachable when fog-mcp started. Nothing was done. The tools are now the ones " +
-            "for /api/v1, with other arguments: read the tool list again, then repeat the call.");
+          return failure("This is FOG 1.8, which did not say so when fog-mcp started. Nothing was done. The tools are now the ones " +
+            "for /api/v1, with other arguments: read the tool list again, or restart fog-mcp. Then repeat the call.");
         }
         return failure(e instanceof FogError ? `Cannot read FOG's OpenAPI document, so no data is returned. ${describe(e, url)}` : e.message);
       }

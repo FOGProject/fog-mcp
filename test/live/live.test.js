@@ -167,15 +167,15 @@ test("a wrong resource name, field or value", async () => {
 });
 
 test("a plugin resource appears by itself and takes every operation", async () => {
-  assert.ok(ok(await call("fog_resources")).resources.includes("ext/subnetgroups"));
-  const about = ok(await call("fog_resources", { resource: "ext/subnetgroups" }));
+  assert.ok(ok(await call("fog_resources")).resources.includes("ext/subnet-groups"));
+  const about = ok(await call("fog_resources", { resource: "ext/subnet-groups" }));
   assert.match(about.fields.name, /required to create/);
   const group = ok((await confirm("fog_create", { resource: "groups", fields: { name: `mcp-plugin-${run}` } })).done).created.id;
-  const { done } = await confirm("fog_create", { resource: "ext/subnetgroups", fields: { name: `mcp-${run}`, groupId: group, subnets: "192.0.2.0/24" } });
+  const { done } = await confirm("fog_create", { resource: "ext/subnet-groups", fields: { name: `mcp-${run}`, groupId: group, subnets: "192.0.2.0/24" } });
   const { id } = ok(done).created;
   assert.equal(ok(await call("fog_search", { resource: "subnetgroup", term: run })).rows[0].id, id);
-  assert.equal(ok((await confirm("fog_update", { resource: "ext/subnetgroups", id, fields: { subnets: "198.51.100.0/24" } })).done).updated.subnets, "198.51.100.0/24");
-  assert.equal(ok((await confirm("fog_delete", { resource: "ext/subnetgroups", id })).done).deleted, true);
+  assert.equal(ok((await confirm("fog_update", { resource: "ext/subnet-groups", id, fields: { subnets: "198.51.100.0/24" } })).done).updated.subnets, "198.51.100.0/24");
+  assert.equal(ok((await confirm("fog_delete", { resource: "ext/subnet-groups", id })).done).deleted, true);
 });
 
 test("a one-time secret is in one answer only, and its record can be deleted", async () => {

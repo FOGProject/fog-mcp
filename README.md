@@ -141,7 +141,7 @@ A filter value is an equal test. For a wildcard use the `like` operator:
 make one call for each value.
 
 Resources have their `/api/v2` names, for example `hosts` and `task-types`. A
-plugin's resource is `ext/<name>`, for example `ext/subnetgroups`. Most `/api/v1`
+plugin's resource is `ext/<name>`, for example `ext/subnet-groups`. Most `/api/v1`
 names (`host`, `tasktype`) work too, where FOG's document links the two. For
 any other name the answer lists the names that work.
 

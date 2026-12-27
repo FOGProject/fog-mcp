@@ -18,7 +18,7 @@ fog-mcp keeps the v1 tools of 0.1.0.
 - Resources and fields have their v2 names: `hosts` and `imageId`, where 0.1
   had `host` and `imageID`. Most v1 resource names still work. The v1 field
   names do not.
-- A plugin's resource is `ext/<name>`, for example `ext/subnetgroups`.
+- A plugin's resource is `ext/<name>`, for example `ext/subnet-groups`.
 - `fog_list` and `fog_list_images` page with `cursor` and `next_cursor`, in
   place of `start` and `next_start`.
 - `fog_list` and `fog_count` filters are fields with a value or an operator. A
