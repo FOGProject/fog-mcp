@@ -9,7 +9,7 @@ import { FogClient, StaticToken } from "@fogproject/sdk";
 import { Catalog } from "./catalog.js";
 import { ConfirmStore } from "./confirm.js";
 import { registerTools } from "./tools.js";
-import { chooseApi } from "./api.js";
+import { chooseApi, hasV1 } from "./api.js";
 import { FogClient as FogClientV1 } from "./v1/client.js";
 import { registerTools as registerToolsV1 } from "./v1/tools.js";
 
@@ -30,19 +30,23 @@ export async function start(env = process.env) {
 
 /** Builds the server on /api/v1, for FOG 1.8. The tests give a fake fetch. */
 export function createServerV1(env = process.env, fetchImpl = globalThis.fetch) {
-  const { errors, url, token } = loadConfig(env);
   const server = new McpServer({ name: "fog", version });
+  addToolsV1(server, loadConfig(env), fetchImpl);
+  return server;
+}
+
+function addToolsV1(server, { errors, url, token }, fetchImpl) {
   registerToolsV1(server, {
     client: new FogClientV1({ apiBase: url ? `${url}/api/v1` : "", token }, fetchImpl),
     confirm: new ConfirmStore(),
     configErrors: errors,
   });
-  return server;
 }
 
 /** Builds the server on /api/v2. The tests give a shorter callMs. */
 export function createServer(env = process.env, { callMs = CALL_MS } = {}) {
-  const { errors, url, token, allowHttp } = loadConfig(env);
+  const config = loadConfig(env);
+  const { errors, url, token, allowHttp } = config;
   let fog = null;
   if (!errors.length) {
     try {
@@ -58,7 +62,15 @@ export function createServer(env = process.env, { callMs = CALL_MS } = {}) {
     }
   }
   const server = new McpServer({ name: "fog", version });
-  registerTools(server, {
+  // One change, also when several calls find out at the same time.
+  let change;
+  const toV1 = async () => {
+    if (config.api || !(await hasV1(config))) return false;
+    removeTools();
+    addToolsV1(server, config);
+    return true;
+  };
+  const removeTools = registerTools(server, {
     fog,
     catalog: new Catalog(fog),
     confirm: new ConfirmStore(),
@@ -66,6 +78,10 @@ export function createServer(env = process.env, { callMs = CALL_MS } = {}) {
     url,
     token,
     callMs,
+    useV1: () => (change ??= toV1().then((done) => {
+      if (!done) change = undefined;
+      return done;
+    })),
   });
   return server;
 }

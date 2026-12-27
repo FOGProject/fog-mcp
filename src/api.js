@@ -1,9 +1,10 @@
 /**
  * Which FOG API this server uses: "v2" (FOG 1.9 and later) or "v1" (FOG 1.8).
  *
- * The choice is made one time, before the MCP client connects. The tools have
- * the same names on both, but not the same arguments, and a client reads the
- * arguments when it connects.
+ * The choice is made before the MCP client connects. The tools have the same
+ * names on both, but not the same arguments, and a client reads the arguments
+ * when it connects. When FOG gives no answer at that time, v2 is a guess, and
+ * createServer() can still change to v1 later.
  *
  * FOG_API=v1 or v2 makes the choice without a question to FOG.
  */
@@ -36,5 +37,10 @@ export async function chooseApi(config, { probeMs = PROBE_MS } = {}) {
   if (config.api) return config.api;
   if (config.errors.length) return "v2";
   if ((await has(config, "/api/v2/server-information", probeMs)) !== false) return "v2";
-  return (await has(config, "/api/v1/system/info", probeMs)) ? "v1" : "v2";
+  return (await hasV1(config, { probeMs })) ? "v1" : "v2";
+}
+
+/** Whether FOG has /api/v1. */
+export async function hasV1(config, { probeMs = PROBE_MS } = {}) {
+  return (await has(config, "/api/v1/system/info", probeMs)) === true;
 }

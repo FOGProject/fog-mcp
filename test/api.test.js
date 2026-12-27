@@ -2,6 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chooseApi } from "../src/api.js";
 import { loadConfig } from "../src/config.js";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { start } from "../src/index.js";
 import { DROP, HANG, TOKEN, fakeFog, fixture } from "./helpers.js";
 import { fixture as v1Fixture } from "./v1/helpers.js";
@@ -27,6 +30,8 @@ test("api: v1 when FOG has no v2", async () => {
   const { api, calls } = await choice({ [V1]: v1Info });
   assert.equal(api, "v1");
   assert.deepEqual(calls.map((c) => c.method), ["GET", "GET"]);
+  // Without the token FOG 1.8 answers 401, not 404.
+  for (const c of calls) assert.equal(c.headers.authorization, `Bearer ${TOKEN}`);
 });
 
 test("api: v2 when FOG has neither, or gives no answer, so the first tool call names the cause", async () => {
@@ -58,4 +63,48 @@ test("api: both have the same tools, and the arguments of their own version", as
   assert.deepEqual(Object.keys(v1).sort(), Object.keys(v2).sort());
   assert.ok("start" in v1.fog_list.inputSchema.shape && !("cursor" in v1.fog_list.inputSchema.shape));
   assert.ok("cursor" in v2.fog_list.inputSchema.shape && !("start" in v2.fog_list.inputSchema.shape));
+});
+
+/** A server started by start(), with a client that counts the changes of the tool list. */
+async function started(routes, more) {
+  const fog = await fakeFog(routes);
+  const server = await start(env(fog.url, more));
+  const client = new Client({ name: "test", version: "0" });
+  const seen = { changes: 0 };
+  client.setNotificationHandler(ToolListChangedNotificationSchema, () => { seen.changes += 1; });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const call = async (name, args = {}) => (await client.callTool({ name, arguments: args })).content[0].text;
+  return { client, call, seen };
+}
+
+const V1_ROUTES = {
+  [V1]: v1Info,
+  "GET /fog/api/v1/system/openapi": { status: 200, headers: {}, body: v1Fixture("openapi") },
+};
+
+test("api: a FOG 1.8 that does not answer at the start gets the v1 tools at the first call that reaches it", async () => {
+  let up = false;
+  const routes = { ...V1_ROUTES, [V2]: () => (up ? undefined : DROP) };
+  const { client, call, seen } = await started(routes);
+  const listArgs = async () => (await client.listTools()).tools.find((t) => t.name === "fog_list").inputSchema.properties;
+  assert.ok("cursor" in await listArgs());
+  up = true;
+  const texts = await Promise.all([call("fog_server_info"), call("fog_task_types")]);
+  for (const text of texts) assert.match(text, /This is FOG 1\.8.*read the tool list again/);
+  assert.ok(seen.changes > 0);
+  assert.ok("start" in await listArgs());
+  assert.equal((await client.listTools()).tools.length, 17);
+  assert.match(await call("fog_server_info"), /"url": ".*\/api\/v1"/);
+});
+
+test("api: FOG_API=v2 is never changed", async () => {
+  const { call } = await started(V1_ROUTES, { FOG_API: "v2" });
+  assert.match(await call("fog_server_info"), /no \/api\/v2/);
+});
+
+test("v1: the API token is in no answer", async () => {
+  const { call } = await started({ ...V1_ROUTES, "GET /fog/api/v1/host/5": { status: 200, headers: {}, body: { id: 5, name: TOKEN } } });
+  assert.match(await call("fog_get", { resource: "host", id: 5 }), /"name": "\[redacted\]"/);
+  assert.doesNotMatch(await call("fog_list", { resource: TOKEN }), new RegExp(TOKEN));
 });

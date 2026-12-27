@@ -4,6 +4,7 @@ import { describe, outcomeUnknown } from "./errors.js";
 import { Note, hide, pick, secretValues, shape } from "./shape.js";
 import { signature, TTL_MS } from "./confirm.js";
 import { ifMatchTag } from "./etag.js";
+import { NoV2Error } from "./catalog.js";
 
 const HOST_ROW = [
   "id", "name", "description", "ip", "macs", "imageId", "groupIds",
@@ -50,7 +51,13 @@ function sortedKeys(value) {
   return JSON.parse(signature(value));
 }
 
-export function registerTools(server, { fog, catalog, confirm, configErrors, url, token, callMs }) {
+/**
+ * Registers the tools, and returns a function that removes them. useV1() is
+ * called when FOG has no /api/v2: true when it put the v1 tools in their place.
+ */
+export function registerTools(server, { fog, catalog, confirm, configErrors, url, token, callMs, useV1 = async () => false }) {
+  const registered = [];
+
   /**
    * A tool result: shaped, with the fields FOG never returns masked.
    * `marks` is for data that comes from one resource (see around()). Without
@@ -181,7 +188,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
   // Every tool answers with the configuration error until it is fixed,
   // so the client shows the cause instead of a startup crash. Every tool
   // needs FOG's document, so a server without /api/v2 gets one message.
-  const tool = (name, def, handler) => server.registerTool(name, def, async (args, { signal } = {}) => {
+  const tool = (name, def, handler) => registered.push(server.registerTool(name, def, async (args, { signal } = {}) => {
     if (configErrors.length) return failure(`fog-mcp is not configured. ${configErrors.join(" ")}`);
     // Ends the call when the client cancels it, and before the client gives up on it.
     const stop = new AbortController();
@@ -194,6 +201,10 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       try {
         await catalog.load(options);
       } catch (e) {
+        if (e instanceof NoV2Error && await useV1()) {
+          return failure("This is FOG 1.8, which was not reachable when fog-mcp started. Nothing was done. The tools are now the ones " +
+            "for /api/v1, with other arguments: read the tool list again, then repeat the call.");
+        }
         return failure(e instanceof FogError ? `Cannot read FOG's OpenAPI document, so no data is returned. ${describe(e, url)}` : e.message);
       }
       return await handler(args || {}, options);
@@ -203,7 +214,7 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       clearTimeout(timer);
       signal?.removeEventListener("abort", cancel);
     }
-  });
+  }));
 
   // ---- Task-shaped tools ----------------------------------------------
 
@@ -661,4 +672,6 @@ export function registerTools(server, { fog, catalog, confirm, configErrors, url
       return status === 202 ? { deleted: false, accepted: true, record: data } : { deleted: true, resource: resource.name, id };
     });
   });
+
+  return () => registered.forEach((t) => t.remove());
 }

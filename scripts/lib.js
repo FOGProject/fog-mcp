@@ -18,6 +18,12 @@ export async function startClient(name) {
   return client;
 }
 
+/** Whether the server uses /api/v1, where resources have other names. */
+export async function usesV1(client) {
+  const { tools } = await client.listTools();
+  return "start" in tools.find((t) => t.name === "fog_list").inputSchema.properties;
+}
+
 /** Calls one tool, prints it, and returns { isError, json }. */
 export async function callAndPrint(client, name, args = {}) {
   const res = await client.callTool({ name, arguments: args });

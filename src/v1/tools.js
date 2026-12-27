@@ -68,10 +68,12 @@ async function page(client, resource, { filter, sort, fields, limit = 50, start 
 
 export function registerTools(server, { client, confirm, configErrors }) {
   const cache = {};
+  /** The API token of this server is removed, whatever the text holds. */
+  const noToken = (text) => (client.token ? text.replaceAll(client.token, "[redacted]") : text);
 
   /** A tool result: shaped, with FOG's own sensitive fields masked. */
   const maskedResult = async (data) => ({
-    content: [{ type: "text", text: JSON.stringify(shape(data, await client.sensitiveNames()), null, 2) }],
+    content: [{ type: "text", text: noToken(JSON.stringify(shape(data, await client.sensitiveNames()), null, 2)) }],
   });
 
   /**
@@ -156,7 +158,7 @@ export function registerTools(server, { client, confirm, configErrors }) {
     try {
       return await handler(args || {});
     } catch (e) {
-      return failure(e.message);
+      return failure(noToken(e.message));
     }
   });
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * Adds to the scratch FOG of FOGProject/fog-sdk what the live test needs
- * besides it: the location and ldap plugins, and a token with few scopes. Prints
+ * besides it: the subnetgroup and ldap plugins, and a token with few scopes. Prints
  * FOG_TOKEN_READONLY=<token>. It refuses to run anywhere else: only the
  * scratch image has the marker file.
  *
@@ -9,7 +9,7 @@
  * N="$(cat $W/name)-web":
  *
  *   mkdir -p $W/web/lib/plugins
- *   git -C <fog-plugins checkout> archive <tag> location ldap | tar x -C $W/web/lib/plugins
+ *   git -C <fog-plugins checkout> archive <tag> subnetgroup ldap | tar x -C $W/web/lib/plugins
  *   chmod -R a+rX $W/web/lib/plugins
  *   podman cp <this file> $N:/usr/local/share/mcp-seed.php
  *   podman exec -u www-data $N php /usr/local/share/mcp-seed.php
@@ -43,7 +43,7 @@ $GLOBALS['currentUser'] = $admin;
 
 FOGBase::setSetting('FOG_PLUGINSYS_ENABLED', '1');
 (new Plugin())->getPlugins();
-foreach (['location', 'ldap'] as $name) {
+foreach (['subnetgroup', 'ldap'] as $name) {
     $plugin = (new Plugin())->set('name', $name)->load('name');
     if (!$plugin->isValid() || !$plugin->set('state', 1)->save() || !$plugin->installdb()) {
         $fail('the ' . $name . ' plugin did not install');

@@ -61,6 +61,9 @@ class Marks {
   }
 }
 
+/** FOG answers that it has no /api/v2. */
+export class NoV2Error extends Error {}
+
 export class Catalog {
   constructor(fog) {
     this.fog = fog;
@@ -76,7 +79,7 @@ export class Catalog {
       ({ data: doc } = await this.fog.request("GET", "/openapi", { signal }));
     } catch (e) {
       if (!(e instanceof FogNotFoundError)) throw e;
-      throw new Error(
+      throw new NoV2Error(
         "This FOG server has no /api/v2. If it is FOG 1.8, remove FOG_API=v2 if you set it, and restart fog-mcp: it chooses " +
         "the API when it starts. If it is FOG 1.9, check that FOG_URL is the FOG web root.");
     }

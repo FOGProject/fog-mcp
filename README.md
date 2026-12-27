@@ -83,9 +83,10 @@ The client config file holds the token. Keep it readable by you only.
 ### API version
 
 When it starts, the server asks FOG for `/api/v2`. If FOG has it, the tools use
-it. If FOG answers 404 and has `/api/v1`, the tools use that one. The choice holds until the
-server stops: restart it after you update FOG from 1.8 to 1.9, or when FOG was
-not reachable at the start. Set `FOG_API` to make the choice yourself.
+it. If FOG answers 404 and has `/api/v1`, the tools use that one. When FOG 1.8 is
+not reachable at the start, the first call that reaches it changes the tools to
+v1 and asks for the call again. Restart fog-mcp after you update FOG from 1.8 to
+1.9. Set `FOG_API` to make the choice yourself.
 
 The tools have the same names on both. On `/api/v1` these things differ from the
 rest of this page:
@@ -94,13 +95,18 @@ rest of this page:
   `imageId`. A plugin's resource has no `ext/` in its name.
 - A list pages with `start` and `next_start`. In a filter `*` is a wildcard, and
   a list of values matches any of them. There is no `like`.
+- `fog_resources` shows the operations and their permissions, not the fields.
+  `fog_search` runs the search of the web interface, and takes no `field`.
 - `fog_get` has `expand`. `fog_cancel_task` also cancels a scheduled task.
 - A masked credential shows its length. The preview of a `fog_create` or a
   `fog_update` masks by field name, so the new value of a secret setting is shown.
+- An error does not mask the credentials of the call. A 429 spends the
+  `confirm_token`: ask for a new preview.
 - The preview does not show the server or the request. An answer that holds a
   secret which FOG shows one time is masked, so make such a record in FOG itself.
-- FOG 1.8.0 and 1.8.1 compare `If-Match` strongly. If a proxy compresses the
-  answers and changes the `ETag`, each update and delete there answers 412.
+- FOG 1.8.0 and 1.8.1 compare `If-Match` strongly. fog-mcp asks for answers
+  without compression. If a proxy compresses them anyway and changes the `ETag`,
+  an update or a delete answers 412.
 
 ## Tools
 
@@ -135,7 +141,7 @@ A filter value is an equal test. For a wildcard use the `like` operator:
 make one call for each value.
 
 Resources have their `/api/v2` names, for example `hosts` and `task-types`. A
-plugin's resource is `ext/<name>`, for example `ext/locations`. Most `/api/v1`
+plugin's resource is `ext/<name>`, for example `ext/subnetgroups`. Most `/api/v1`
 names (`host`, `tasktype`) work too, where FOG's document links the two. For
 any other name the answer lists the names that work.
 

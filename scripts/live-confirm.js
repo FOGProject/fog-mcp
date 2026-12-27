@@ -6,7 +6,7 @@
  *
  *   FOG_URL=... FOG_TOKEN=... node scripts/live-confirm.js <host-id>
  */
-import { startClient, callAndPrint } from "./lib.js";
+import { startClient, callAndPrint, usesV1 } from "./lib.js";
 
 const id = Number(process.argv[2]);
 if (!id) {
@@ -16,13 +16,14 @@ if (!id) {
 const client = await startClient("fog-mcp-live");
 const call = (name, args) => callAndPrint(client, name, args).then((r) => r.json);
 
-const start = { target: "hosts", id, task_type: "Hardware Inventory", options: { wol: false } };
+const target = (await usesV1(client)) ? "host" : "hosts";
+const start = { target, id, task_type: "Hardware Inventory", options: { wol: false } };
 const p = await call("fog_start_task", start);
 // A token issued for one host must not act on another: this call fails.
 await call("fog_start_task", { ...start, id: id + 100000, confirm_token: p.confirm_token });
 await call("fog_start_task", { ...start, confirm_token: p.confirm_token });
 await call("fog_active_tasks", {});
-const c = await call("fog_cancel_task", { target: "hosts", id });
-await call("fog_cancel_task", { target: "hosts", id, confirm_token: c.confirm_token });
+const c = await call("fog_cancel_task", { target, id });
+await call("fog_cancel_task", { target, id, confirm_token: c.confirm_token });
 await call("fog_active_tasks", {});
 await client.close();

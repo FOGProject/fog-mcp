@@ -18,7 +18,7 @@ fog-mcp keeps the v1 tools of 0.1.0.
 - Resources and fields have their v2 names: `hosts` and `imageId`, where 0.1
   had `host` and `imageID`. Most v1 resource names still work. The v1 field
   names do not.
-- A plugin's resource is `ext/<name>`, for example `ext/locations`.
+- A plugin's resource is `ext/<name>`, for example `ext/subnetgroups`.
 - `fog_list` and `fog_list_images` page with `cursor` and `next_cursor`, in
   place of `start` and `next_start`.
 - `fog_list` and `fog_count` filters are fields with a value or an operator. A
@@ -41,6 +41,7 @@ fog-mcp keeps the v1 tools of 0.1.0.
 
 ### Added
 
+- The API token is removed from every answer, also when FOG sends it back.
 - The server asks FOG which API it has when it starts, and uses v2 or v1.
   `FOG_API=v1` or `FOG_API=v2` makes the choice.
 
@@ -50,17 +51,12 @@ fog-mcp keeps the v1 tools of 0.1.0.
 - A preview shows the server and the request that the confirmed call sends.
 - A tool call ends after 50 seconds, before an MCP client gives up on it, so the
   message that an outcome is unknown arrives.
-- A delete is tied to its preview, as an update is: if the record changed after
-  the preview, FOG refuses.
-- `If-Match` holds the `etag` field of a record when FOG sends one, and otherwise
-  the `ETag` header as received.
 - `fog_create` makes webhooks, boot PINs and agent tokens. The preview says that
   the answer holds a secret, and the confirmed call shows the secret one time.
 - Credentials are masked where FOG's document marks them, a plugin's too, and by
   name where it does not. An error masks them too. The value of a setting in the
   preview of a `fog_create` is not masked.
 - An error shows FOG's error code, each refused field, and the FOG-Request-Id.
-- The API token is removed from every answer, also when FOG sends it back.
 
 ## 0.1.0
 
